@@ -41,12 +41,6 @@ match.app_id = "^(mpv)$"
 default_floating = true
 default_floating_size_px = { width = 1920, height = 1080 }
 
-# Nautilus - float
-[[window_rule]]
-match.app_id = "^org.gnome.Nautilus$"
-default_floating = true
-default_floating_size_px = { width = 1280, height = 720 }
-
 # Luciole and file chooser - float
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.luciole(?:-chooser)?$"

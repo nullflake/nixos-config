@@ -42,12 +42,9 @@ in
         "x-scheme-handler/mailto"
       ]
       # Directories
-      // {
-        "inode/directory" = [
-          "dev.noctalia.luciole.desktop"
-          "org.gnome.Nautilus.desktop"
-        ];
-      };
+      // mimeDefaults "dev.noctalia.luciole.desktop" [
+        "inode/directory"
+      ];
   };
 
   xdg.userDirs = {
@@ -64,14 +61,4 @@ in
       SOURCES = "${config.home.homeDirectory}/Sources";
     };
   };
-
-  # Nautilus "New Document" template
-  home.activation.setupTemplates = lib.mkIf (config.xdg.userDirs.templates != null) (
-    config.lib.dag.entryAfter [ "writeBoundary" ] ''
-      run mkdir -p ${lib.escapeShellArg config.xdg.userDirs.templates}
-
-      f=${lib.escapeShellArg "${config.xdg.userDirs.templates}/Empty File"}
-      [ -e "$f" ] || run touch "$f"
-    ''
-  );
 }

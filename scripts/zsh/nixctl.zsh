@@ -1,3 +1,17 @@
+typeset -gA _nixctl_shortcuts=(
+  b boot
+  c clean
+  d diff
+  f find
+  l list
+  lc livecheck
+  rb rollback
+  s search
+  sw switch
+  u update
+  v verify
+)
+
 nixctl() {
 
   case "$1" in
@@ -188,10 +202,38 @@ nixctl() {
   esac
 }
 
-# Autocompletion for nixctl
+n() {
+  if (( $# == 0 )); then
+    print -r -- 'Usage: n <command or shortcut> [arguments]'
+    print -r -- 'Shortcuts:'
+    local shortcut
+    for shortcut in "${(@ok)_nixctl_shortcuts}"; do
+      printf '  n %-2s  %s\n' "$shortcut" "${_nixctl_shortcuts[$shortcut]}"
+    done
+    return 0
+  fi
+
+  nixctl "${_nixctl_shortcuts[$1]:-$1}" "${@:2}"
+}
+
+# Autocompletion for nixctl and n
 _nixctl_completion() {
-  local -a subcommands
-  case "$words[2]" in
+  local subcommand="$words[2]"
+  if [[ "$words[1]" == n ]]; then
+    if (( CURRENT == 2 )); then
+      local -a commands
+      commands=("${(@ov)_nixctl_shortcuts}")
+      local shortcut
+      for shortcut in "${(@ok)_nixctl_shortcuts}"; do
+        commands+=("$shortcut:${_nixctl_shortcuts[$shortcut]}")
+      done
+      _describe 'nixctl command' commands
+      return $?
+    fi
+    subcommand="${_nixctl_shortcuts[$subcommand]:-$subcommand}"
+  fi
+
+  case "$subcommand" in
     clean)
       local -a clean_opts
       clean_opts=(keep)
@@ -230,9 +272,8 @@ _nixctl_completion() {
       fi
       ;;
     *)
-      subcommands=(boot clean diff find list livecheck rollback search switch update verify)
-      compadd $subcommands
+      compadd -- "${(@ov)_nixctl_shortcuts}"
       ;;
   esac
 }
-compdef _nixctl_completion nixctl
+compdef _nixctl_completion nixctl n

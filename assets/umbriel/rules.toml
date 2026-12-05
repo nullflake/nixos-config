@@ -103,6 +103,11 @@ default_floating_size_px = { width = 1920, height = 1080 }
 match.app_id = "^vesktop$"
 default_workspace = 6
 
+# WhatsApp - WS 1
+[[window_rule]]
+match.app_id = "^chrome-web\\.whatsapp\\.com__-Default$"
+default_workspace = 1
+
 # XDG Desktop Portal GTK - float
 [[window_rule]]
 match.app_id = "^xdg-desktop-portal-gtk$"

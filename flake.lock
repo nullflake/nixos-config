@@ -3,11 +3,11 @@
     "desktop-icons": {
       "flake": false,
       "locked": {
-        "lastModified": 1796581497,
-        "narHash": "sha256-YJ4eM1Mi+UceVZ/80NDdktwHcRTfeFllWEHtpSeelK0=",
+        "lastModified": 1796583579,
+        "narHash": "sha256-96CoToEvv1eDxUFV5kPX6y/pNnkEeYqK7vzEMKTQbv4=",
         "owner": "nullflake",
         "repo": "desktop-icons",
-        "rev": "3357bdb8b1324d74a3bb647acf4fb53a336fd739",
+        "rev": "9b503a6a0af1f6f36a8b82732d205e391ebaf6b1",
         "type": "github"
       },
       "original": {
@@ -41,11 +41,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796568489,
-        "narHash": "sha256-VXW5IxwL8vK748VCqZnlLzfVN6/McdZfIsAzXqrbIMU=",
+        "lastModified": 1796582325,
+        "narHash": "sha256-JeEnUHPqUaLVmppO3c0//mUNSz5+M0oKi1cgXU/JqWQ=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "816e6c0e5998f6989dc5ab16f7e43efc22a4ce0e",
+        "rev": "07b00135b994afc5010757ef77dd487d2078fa31",
         "type": "github"
       },
       "original": {
@@ -102,11 +102,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1796568299,
-        "narHash": "sha256-vbiPxBgnVHbO1m8eUqWKAdBhC3e0k5zouALEOhzAE0A=",
+        "lastModified": 1796582216,
+        "narHash": "sha256-bnb2z6BLFjnlg7gnnVTHKgpLlskL84uEVk//5+IFAVk=",
         "owner": "noctalia-dev",
         "repo": "noctalia",
-        "rev": "bd4a9546821410f60c5f6da726ea9c3c01fce126",
+        "rev": "6025fe656ae5252df03e668aa072f4f1b9a13b5c",
         "type": "github"
       },
       "original": {

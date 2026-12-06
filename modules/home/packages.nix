@@ -17,6 +17,7 @@
     # Media & games
     cava
     heroic
+    photocraft
     spotify
     stremio-linux-shell
     yt-dlp

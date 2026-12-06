@@ -21,6 +21,7 @@ in
       userDirs.pictures
       userDirs.music
       userDirs.videos
+      userDirs.projects
     ]
     ++ [ ((bookmark userDirs.extraConfig.PRIVATE) // { icon = "lock"; }) ];
 

@@ -33,8 +33,28 @@ in
   customFolderIcons = [
     privateFolder
     {
+      path = userDirs.extraConfig.AGENTS;
+      icon = "folder-ai";
+    }
+    {
+      path = "${homeDirectory}/Games";
+      icon = "folder-games";
+    }
+    {
+      path = "${userDirs.videos}/Recordings";
+      icon = "folder-screencast";
+    }
+    {
       path = userDirs.extraConfig.SOURCES;
-      icon = "folder-git";
+      icon = "folder-repos";
+    }
+    {
+      path = "${userDirs.pictures}/Screenshots";
+      icon = "folder-screenshot";
+    }
+    {
+      path = "${userDirs.pictures}/Wallpapers";
+      icon = "folder-wallpapers";
     }
     {
       path = "${homeDirectory}/nixos";

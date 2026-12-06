@@ -19,6 +19,7 @@ in
       userDirs.download
       userDirs.documents
       userDirs.pictures
+      userDirs.music
       userDirs.videos
     ]
     ++ [ ((bookmark userDirs.extraConfig.PRIVATE) // { icon = "lock"; }) ];

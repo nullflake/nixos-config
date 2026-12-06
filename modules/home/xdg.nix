@@ -58,7 +58,7 @@ in
     videos = "${config.home.homeDirectory}/Videos";
     extraConfig = {
       PRIVATE = "${config.home.homeDirectory}/Private";
-      SOURCES = "${config.home.homeDirectory}/Sources";
+      SOURCES = "${config.home.homeDirectory}/Repositories";
     };
   };
 }

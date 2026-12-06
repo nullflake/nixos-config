@@ -13,7 +13,6 @@ let
     browser = {
       chooser_view_mode = "grid";
       operations_button = "busy";
-      show_new_folder_button = false;
       show_recent = false;
       show_sidebar_button = false;
       view_mode = "grid";

@@ -36,7 +36,7 @@ cfg() {
           sort -z |
           while IFS= read -r -d '' f; do
             if (( ! raw )); then
-              printf '### ~/nixos%s\n' "${f#"$cfg_dir"}" || exit 1
+              printf '### ~/Nixos%s\n' "${f#"$cfg_dir"}" || exit 1
             fi
 
             command cat -- "$f" || exit 1

@@ -40,7 +40,7 @@ in
       icon = "folder-games";
     }
     {
-      path = "${homeDirectory}/nixos";
+      path = "${homeDirectory}/Nixos";
       icon = "folder-nix";
     }
     {

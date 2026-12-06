@@ -51,12 +51,12 @@
           host = import ./hosts/${name};
 
           /*
-            The real on-disk checkout at ~/nixos. Flake evaluation is
+            The real on-disk checkout at ~/Nixos. Flake evaluation is
             sandboxed, so ./. would resolve to the read-only store copy
             with no .git. Tools that run git (cfg diff/log/push) or write
             flake.lock (nixctl update, nh) need this path instead.
           */
-          flakeDir = "/home/${host.username}/nixos";
+          flakeDir = "/home/${host.username}/Nixos";
         in
         lib.nixosSystem {
           inherit (host) system;

@@ -25,7 +25,7 @@ the `nixosConfigurations` key. The current host is
 
 ## First build
 
-The checkout must be at `/home/<username>/nixos`, using the host's `username`.
+The checkout must be at `/home/<username>/Nixos`, using the host's `username`.
 This path is set by `flakeDir` in `flake.nix` and used by the shell helpers and
 Umbriel's live configuration links.
 

@@ -241,6 +241,12 @@ source = "custom"
     builtin_ids = [ "btop", "gtk3", "gtk4", "hyprland", "kitty", "luciole", "umbriel" ]
     community_ids = [ "discord", "micro", "heroiclauncher", "bat", "fzf", "yazi" ]
 
+    [theme.templates.user.places]
+    input_path = "templates/places-mode"
+    output_path = "$XDG_STATE_HOME/noctalia/places-mode"
+    post_hook = "@applyPlacesTheme@ {{ mode }}"
+    hook_async = false
+
     [theme.templates.user.obsidian]
     input_path = "templates/obsidian.css"
     output_path = "~/Documents/obsidian/.obsidian/snippets/nullflake.css"

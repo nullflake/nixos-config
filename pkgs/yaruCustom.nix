@@ -13,18 +13,23 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    appIcons="$out/share/icons/Yaru-Custom/apps/scalable"
-    mkdir -p "$appIcons"
+    installTheme() {
+      local mode="$1" theme="$2" parent="$3"
+      local root="$out/share/icons/$theme"
 
-    find -L "${desktop-icons-src}/icons/applications" -maxdepth 1 \
-      -type f -name '*.svg' -exec cp -t "$appIcons" -- {} +
+      mkdir -p "$root/apps/scalable" "$root/places/scalable"
+      find -L "${desktop-icons-src}/icons/applications" -maxdepth 1 \
+        -type f -name '*.svg' -exec cp -t "$root/apps/scalable" -- {} +
+      cp "${desktop-icons-src}/icons/places/ratio/$mode/"*.svg "$root/places/scalable/"
+      # GIO asks for inode-directory before folder for ordinary directories.
+      ln -s folder.svg "$root/places/scalable/inode-directory.svg"
 
-    cat > $out/share/icons/Yaru-Custom/index.theme <<EOF
+      cat > "$root/index.theme" <<EOF
     [Icon Theme]
-    Name=Yaru-Custom
-    Comment=Yaru with custom application icons
-    Inherits=Yaru-red,Adwaita,hicolor
-    Directories=apps/scalable
+    Name=$theme
+    Comment=Yaru with custom application and Ratio folder icons
+    Inherits=$parent,Adwaita,hicolor
+    Directories=apps/scalable,places/scalable
 
     [apps/scalable]
     Size=48
@@ -32,7 +37,20 @@ stdenvNoCC.mkDerivation {
     MaxSize=256
     Type=Scalable
     Context=Applications
+
+    [places/scalable]
+    Size=48
+    MinSize=16
+    MaxSize=256
+    Type=Scalable
+    Context=Places
     EOF
+    }
+
+    installTheme light Yaru-Custom Yaru-blue
+    installTheme dark Yaru-Custom-Dark Yaru-blue-dark
+    install -Dm644 "${desktop-icons-src}/LICENSES/GPL-3.0-only.txt" \
+      "$out/share/licenses/yaru-custom/GPL-3.0-only.txt"
 
     runHook postInstall
   '';

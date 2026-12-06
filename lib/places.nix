@@ -7,6 +7,10 @@ let
     uri = fileUri path;
     label = baseNameOf path;
   };
+  privateFolder = {
+    path = userDirs.extraConfig.PRIVATE;
+    icon = "folder-private";
+  };
 in
 {
   home = {
@@ -23,7 +27,24 @@ in
       userDirs.videos
       userDirs.projects
     ]
-    ++ [ ((bookmark userDirs.extraConfig.PRIVATE) // { icon = "lock"; }) ];
+    # Luciole's sidebar uses Tabler glyph names for bookmarks.
+    ++ [ ((bookmark privateFolder.path) // { icon = "lock"; }) ];
+
+  customFolderIcons = [
+    privateFolder
+    {
+      path = userDirs.extraConfig.SOURCES;
+      icon = "folder-git";
+    }
+    {
+      path = "${homeDirectory}/nixos";
+      icon = "folder-nix";
+    }
+    {
+      path = "${userDirs.documents}/obsidian";
+      icon = "folder-obsidian";
+    }
+  ];
 
   configDirs = map bookmark [
     "${homeDirectory}/.config"

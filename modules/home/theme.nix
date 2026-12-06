@@ -1,6 +1,5 @@
 {
   config,
-  lib,
   osConfig,
   pkgs,
   ...
@@ -24,7 +23,7 @@
     };
 
     iconTheme = {
-      name = "Yaru-Custom";
+      name = "Yaru-Custom-Dark";
       package = pkgs.yaruCustom;
     };
 

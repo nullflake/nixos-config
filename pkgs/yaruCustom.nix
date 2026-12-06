@@ -13,12 +13,11 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    mkdir -p $out/share/icons/Yaru-Custom/apps/scalable
+    appIcons="$out/share/icons/Yaru-Custom/apps/scalable"
+    mkdir -p "$appIcons"
 
-    for icon in apple-music home-assistant proton-mail proton-pass protontricks protonvpn veracrypt vesktop whatsapp; do
-      cp ${desktop-icons-src}/icons/applications/$icon.svg \
-        $out/share/icons/Yaru-Custom/apps/scalable/
-    done
+    find -L "${desktop-icons-src}/icons/applications" -maxdepth 1 \
+      -type f -name '*.svg' -exec cp -t "$appIcons" -- {} +
 
     cat > $out/share/icons/Yaru-Custom/index.theme <<EOF
     [Icon Theme]

@@ -57,6 +57,7 @@ in
     music = "${config.home.homeDirectory}/Music";
     videos = "${config.home.homeDirectory}/Videos";
     extraConfig = {
+      AGENTS = "${config.home.homeDirectory}/Agents";
       PRIVATE = "${config.home.homeDirectory}/Private";
       SOURCES = "${config.home.homeDirectory}/Repositories";
     };

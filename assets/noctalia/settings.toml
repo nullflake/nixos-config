@@ -249,7 +249,7 @@ source = "custom"
 
     [theme.templates.user.obsidian]
     input_path = "templates/obsidian.css"
-    output_path = "~/Documents/obsidian/.obsidian/snippets/nullflake.css"
+    output_path = "~/Documents/Obsidian/.obsidian/snippets/nullflake.css"
 
     [theme.templates.user.zed]
     input_path = "templates/zed.json"

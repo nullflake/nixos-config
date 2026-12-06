@@ -31,7 +31,6 @@ in
     ++ [ ((bookmark privateFolder.path) // { icon = "lock"; }) ];
 
   customFolderIcons = [
-    privateFolder
     {
       path = userDirs.extraConfig.AGENTS;
       icon = "folder-ai";
@@ -40,6 +39,19 @@ in
       path = "${homeDirectory}/Games";
       icon = "folder-games";
     }
+    {
+      path = "${homeDirectory}/nixos";
+      icon = "folder-nix";
+    }
+    {
+      path = "${userDirs.documents}/Notes";
+      icon = "folder-notes";
+    }
+    {
+      path = "${userDirs.documents}/Obsidian";
+      icon = "folder-obsidian";
+    }
+    privateFolder
     {
       path = "${userDirs.videos}/Recordings";
       icon = "folder-screencast";
@@ -55,14 +67,6 @@ in
     {
       path = "${userDirs.pictures}/Wallpapers";
       icon = "folder-wallpapers";
-    }
-    {
-      path = "${homeDirectory}/nixos";
-      icon = "folder-nix";
-    }
-    {
-      path = "${userDirs.documents}/obsidian";
-      icon = "folder-obsidian";
     }
   ];
 

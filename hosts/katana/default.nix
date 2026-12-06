@@ -50,7 +50,7 @@ in
           paths = [
             ".config/net.imput.helium/Default/Bookmarks"
             vcBackupContainer
-            "Documents/obsidian"
+            "Documents/Obsidian"
           ];
           unmountedPaths = [ vcBackupMountPoint ];
           containerPaths = [ vcBackupContainer ];

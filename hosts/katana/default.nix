@@ -47,6 +47,8 @@ in
       internal = {
         backup = {
           label = "Backup";
+          # The Helium bookmarks and Obsidian vault are intentionally backed up
+          # as unencrypted files on the USB drive.
           paths = [
             ".config/net.imput.helium/Default/Bookmarks"
             vcBackupContainer

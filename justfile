@@ -33,7 +33,6 @@ nixctl:
     @printf '%-34s : %s\n' "nixctl switch" "Apply current configuration (nh os switch)"
     @printf '%-34s : %s\n' "nixctl update" "Update flake inputs, try the Helium pin update, validate, then build and switch"
     @printf '%-34s : %s\n' "nixctl verify" "Verify and repair the Nix store contents"
-    @printf '%-34s : %s\n' "ns" "Alias for nixctl switch"
 
 # Flake repository & Git operations (cfg)
 [group('system')]

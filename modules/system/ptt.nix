@@ -131,6 +131,9 @@ let
           if [ "$source" != "$last_source" ]; then
             # A different/recreated source is not a manual mute change.
             # Apply the held-button state before establishing its baseline.
+            # PTT assumes the default microphone stays fixed while the button
+            # is held. On a source change, the service leaves the previous
+            # source's mute state untouched by design.
             printf '0\n' > "$override_file"
             rm -f "$applied_file"
             printf '%s\n' "$source" > "$source_file"

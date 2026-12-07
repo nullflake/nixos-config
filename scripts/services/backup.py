@@ -480,34 +480,44 @@ def read_manifest(path: Path) -> SnapshotManifest:
     }
 
 
-def snapshot_sequence(path: Path) -> int:
+def snapshot_sequence(path: Path) -> int | None:
+    """Return zero for legacy snapshots and None for invalid sequence metadata."""
     try:
         value = read_json(path / SEQUENCE, limit=128)
     except FileNotFoundError:
         return 0
-    if type(value) is not int or value <= 0:
-        raise ValueError(f"Invalid snapshot sequence: {path}")
-    return value
+    except ValueError:
+        return None
+    except OSError as error:
+        if error.errno != errno.ELOOP:
+            raise
+        return None
+    return value if type(value) is int and value > 0 else None
 
 
-def prune(destination: Path, pending: Path, newest: Path) -> None:
+def prune(destination: Path, pending: Path, newest: Path) -> list[Path]:
     snapshots: list[tuple[int, dt.datetime, Path]] = []
+    skipped: list[Path] = []
     for path in destination.iterdir():
         if snapshot_name_time(path.name) is None:
             continue
         if path.is_symlink() or not path.is_dir():
             raise ValueError(f"Unexpected snapshot path: {path}")
+        sequence = snapshot_sequence(path)
+        if sequence is None:
+            skipped.append(path)
+            continue
         if not marker_matches(path / COMPLETE, "1\n"):
             raise ValueError(f"Snapshot is incomplete: {path}")
         manifest = read_manifest(path)
         stamp = dt.datetime.fromisoformat(manifest["created_utc"])
-        snapshots.append((snapshot_sequence(path), stamp, path))
+        snapshots.append((sequence, stamp, path))
     # Keep the just-written snapshot even if the wall clock moved backwards.
     snapshots.sort(
         key=lambda item: (item[2] == newest, *item), reverse=True
     )
     if len(snapshots) <= KEEP_SNAPSHOTS:
-        return
+        return skipped
     for _, _, path in snapshots[:KEEP_SNAPSHOTS]:
         # take_snapshot already verified the new copy before publishing it.
         if path != newest:
@@ -515,6 +525,7 @@ def prune(destination: Path, pending: Path, newest: Path) -> None:
     for _, _, path in reversed(snapshots[KEEP_SNAPSHOTS:]):
         _ = path.rename(pending)
         remove_pending(pending)
+    return skipped
 
 
 def mounted_veracrypt_volumes(auxiliary_count: int) -> tuple[Path, ...]:
@@ -701,13 +712,24 @@ def verify_latest(settings: Settings) -> tuple[Path, int]:
         candidates: list[tuple[int, dt.datetime, Path]] = []
         for path in destination.iterdir():
             stamp = snapshot_name_time(path.name, settings.timezone)
-            if stamp is not None:
-                sequence = (
-                    snapshot_sequence(path) if not path.is_symlink() and path.is_dir() else 0
+            if stamp is None:
+                continue
+            sequence = (
+                snapshot_sequence(path) if not path.is_symlink() and path.is_dir() else 0
+            )
+            if sequence is None:
+                print(
+                    f"Warning: skipping snapshot with invalid sequence metadata: "
+                    f"{volume.target / path}",
+                    file=sys.stderr,
+                    flush=True,
                 )
-                candidates.append((sequence, stamp, path))
+                continue
+            candidates.append((sequence, stamp, path))
         if not candidates:
-            raise ValueError(f"No snapshots found in {volume.target / destination}")
+            raise ValueError(
+                f"No snapshots with usable sequence metadata found in {volume.target / destination}"
+            )
         _, _, snapshot = max(candidates)
         print(f"Verifying snapshot: {volume.target / snapshot}", flush=True)
         return volume.target / snapshot, verify_snapshot(snapshot)
@@ -772,16 +794,13 @@ def take_snapshot(settings: Settings) -> tuple[Path, Path]:
             raise ValueError("Backup destination must not be inside a selected source")
     destination = prepare_destination(settings)
     temporary = prepare_staging(destination)
-    sequence = max(
-        (
-            snapshot_sequence(path)
-            for path in destination.iterdir()
-            if snapshot_name_time(path.name) is not None
-            and not path.is_symlink()
-            and path.is_dir()
-        ),
-        default=0,
-    ) + 1
+    latest_sequence = 0
+    for path in destination.iterdir():
+        if snapshot_name_time(path.name) is None or path.is_symlink() or not path.is_dir():
+            continue
+        sequence = snapshot_sequence(path)
+        if sequence is not None:
+            latest_sequence = max(latest_sequence, sequence)
     require_space(destination, before)
     temporary.mkdir(mode=0o700)
     try:
@@ -794,7 +813,7 @@ def take_snapshot(settings: Settings) -> tuple[Path, Path]:
             else:
                 _ = shutil.copy2(source, target, follow_symlinks=False)
         write_json(temporary / MANIFEST, build_manifest(settings, before))
-        write_json(temporary / SEQUENCE, sequence)
+        write_json(temporary / SEQUENCE, latest_sequence + 1)
         _ = verify_snapshot(temporary, require_complete=False)
         require_unmounted(settings)
         if inventory(settings.home, settings.paths) != before:
@@ -976,7 +995,7 @@ def run(settings: Settings, state_path: Path, force: bool) -> int:
     identity: list[JsonValue] | None = None
     snapshot = None
     try:
-        _, volume = probe_volume(settings.label)
+        present, volume = probe_volume(settings.label)
         if volume is None:
             if "mount" in state:
                 del state["mount"]
@@ -984,6 +1003,14 @@ def run(settings: Settings, state_path: Path, force: bool) -> int:
                 _ = state.pop("last_success_elapsed", None)
                 _ = state.pop("retry_after_elapsed", None)
                 save_state(state_path, state)
+            if force:
+                reason = "not mounted" if present else "not found"
+                print(
+                    f"Backup drive {settings.label!r}: {reason}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                return 1
             return 0
         identity = connection_identity(settings, volume, current_boot)
         if not force and scheduled_wait(state, identity, now) is not None:
@@ -1001,10 +1028,18 @@ def run(settings: Settings, state_path: Path, force: bool) -> int:
             }
             save_state(state_path, state)
             try:
-                prune(snapshot.parent, pending, snapshot)
+                skipped = prune(snapshot.parent, pending, snapshot)
                 flush_volume()
             except ERRORS as error:
                 warning = f"Backup saved, but old-backup cleanup failed: {error}"
+            else:
+                if skipped:
+                    names = ", ".join(sorted(path.name for path in skipped))
+                    warning = (
+                        "Backup saved, but snapshots with invalid sequence metadata "
+                        f"were kept: {names}"
+                    )
+            if warning:
                 print(warning, file=sys.stderr, flush=True)
                 state["last_detail"] = warning
                 save_state(state_path, state)
@@ -1034,9 +1069,10 @@ def run(settings: Settings, state_path: Path, force: bool) -> int:
         )
         save_state(state_path, state)
         if postponed:
-            print(f"Backup postponed: {error}", flush=True)
-            notify(f"Backup postponed: {error}")
-            return 0
+            message = f"Backup postponed: {error}"
+            print(message, file=sys.stderr if force else sys.stdout, flush=True)
+            notify(message)
+            return 1 if force else 0
         print(f"Backup failed: {error}", file=sys.stderr, flush=True)
         notify(
             f"Backup failed: {error}. See journalctl --user -u usb-backup.service.",
@@ -1097,6 +1133,9 @@ def main() -> int:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
+                if args.force:
+                    print("A backup is already running.", file=sys.stderr, flush=True)
+                    return 1
                 return 0
             _ = signal.signal(signal.SIGTERM, interrupted)
             _ = signal.signal(signal.SIGINT, interrupted)

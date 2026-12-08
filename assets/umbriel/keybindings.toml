@@ -11,7 +11,8 @@
 "Mod+Q" = "window-close"
 "Mod+V" = "window-toggle-floating"
 "Mod+P" = "window-toggle-pinned"
-"Mod+M" = "window-toggle-maximize"
+"Mod+W" = "window-cycle-primary-extent"
+"Mod+Shift+W" = "window-toggle-maximize"
 "F11"   = "window-toggle-fullscreen"
 
 # focus & move

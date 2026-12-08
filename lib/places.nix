@@ -18,17 +18,13 @@ in
     label = "Home";
   };
 
-  folders =
-    map bookmark [
-      userDirs.download
-      userDirs.documents
-      userDirs.pictures
-      userDirs.music
-      userDirs.videos
-      userDirs.projects
-    ]
-    # Luciole's sidebar uses Tabler glyph names for bookmarks.
-    ++ [ ((bookmark privateFolder.path) // { icon = "lock"; }) ];
+  folders = map bookmark [
+    userDirs.download
+    userDirs.documents
+    userDirs.pictures
+    userDirs.music
+    userDirs.videos
+  ];
 
   customFolderIcons = [
     {

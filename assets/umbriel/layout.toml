@@ -3,6 +3,9 @@ mode = "scrolling"
 gap = 4
 extent_presets = [0.333, 0.50, 0.667]
 
+[layout.scrolling]
+default_extent_fraction = 0.48
+
 [layout.struts]
 left = 8
 right = 8

@@ -3,19 +3,20 @@
 match.app_id = "^org.gnome.Calculator$"
 default_floating = true
 
-# Helium Sign in - float
-[[window_rule]]
-match.app_id = "^helium$"
-match.title = "^Sign in.*"
-default_floating = true
-default_floating_size_px = { width = 1280, height = 720 }
-default_position = { x = 0, y = 0 }
-
 # Helium - WS 1
 [[window_rule]]
 match.app_id = "^helium$"
 default_workspace = 1
-default_maximize = true
+default_scrolling_extent = 1.0
+
+# Helium Sign in - float
+[[window_rule]]
+match.app_id = "^helium$"
+# The OAuth popup opens as Untitled before the sign-in page supplies its title.
+match.title = "^Untitled - Helium$"
+default_floating = true
+default_floating_size_px = { width = 1280, height = 720 }
+default_position = { x = 0, y = 0 }
 
 # Kitty - WS 2
 [[window_rule]]
@@ -43,19 +44,19 @@ default_floating_size_px = { width = 1600, height = 900 }
 
 # Noctalia - float
 [[window_rule]]
-match.app_id = "^dev.noctalia.Noctalia$"
+match.app_id = "^dev[.]noctalia[.]Noctalia$"
 default_floating = true
-default_floating_size_px = { width = 1280, height = 720 }
+default_floating_size_px = { width = 1600, height = 900 }
 
 # Obsidian Settings - float
 [[window_rule]]
-match.app_id = "^md.obsidian.Obsidian$"
+match.app_id = "^md[.]obsidian[.]Obsidian$"
 match.title = "^(Settings.*)$"
 default_floating = true
 
 # Obsidian - WS 3
 [[window_rule]]
-match.app_id = "^md.obsidian.Obsidian$"
+match.app_id = "^md[.]obsidian[.]Obsidian$"
 default_workspace = 3
 
 # Proton Mail - WS 3
@@ -89,7 +90,7 @@ default_maximize = true
 
 # Stremio - WS 5
 [[window_rule]]
-match.app_id = "^com.stremio.Stremio$"
+match.app_id = "^com[.]stremio[.]Stremio$"
 default_workspace = 5
 
 # swayimg - float
@@ -118,8 +119,3 @@ default_floating_size_px = { width = 1280, height = 720 }
 [[window_rule]]
 match.app_id = "^dev.zed.Zed$"
 default_workspace = 2
-
-# General - all
-[[window_rule]]
-match.app_id = "^.*$"
-default_scrolling_extent = 0.48

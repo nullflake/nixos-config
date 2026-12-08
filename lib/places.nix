@@ -32,6 +32,10 @@ in
       icon = "folder-ai";
     }
     {
+      path = "${homeDirectory}/.config";
+      icon = "folder-config";
+    }
+    {
       path = "${homeDirectory}/Games";
       icon = "folder-games";
     }

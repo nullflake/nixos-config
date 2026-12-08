@@ -15,5 +15,5 @@ files = [
 files = ["noctalia.toml"]
 
 [output.DP-1]
-min_workspaces = 8
+min_workspaces = 10
 mode = "2560x1440@170.004"

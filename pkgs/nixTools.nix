@@ -19,7 +19,8 @@ let
         nativeBuildInputs = [ imagemagick ];
       }
       ''
-        magick ${../assets/images/nixosLogo1.webp} -resize 128x128 PNG:$out
+        magick -background none ${../assets/images/nixosLogo.svg} -resize 128x128 \
+          -gravity center -extent 128x128 PNG:$out
       '';
   # Keep the entry points next to their Python modules.
   scripts = runCommand "nix-tools" { } ''

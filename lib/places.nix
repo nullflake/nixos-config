@@ -32,6 +32,14 @@ in
       icon = "folder-ai";
     }
     {
+      path = userDirs.extraConfig.ARCHIVE;
+      icon = "folder-archive";
+    }
+    {
+      path = userDirs.extraConfig.CLOUD;
+      icon = "folder-cloud";
+    }
+    {
       path = "${homeDirectory}/.config";
       icon = "folder-config";
     }

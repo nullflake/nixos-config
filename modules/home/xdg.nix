@@ -58,6 +58,8 @@ in
     videos = "${config.home.homeDirectory}/Videos";
     extraConfig = {
       AGENTS = "${config.home.homeDirectory}/Agents";
+      ARCHIVE = "${config.xdg.userDirs.documents}/Archive";
+      CLOUD = "${config.home.homeDirectory}/Cloud";
       PRIVATE = "${config.home.homeDirectory}/Private";
       SOURCES = "${config.home.homeDirectory}/Repositories";
     };

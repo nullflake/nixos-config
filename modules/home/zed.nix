@@ -64,6 +64,7 @@ in
           };
         };
       };
+      soft_wrap = "editor_width";
       telemetry = {
         diagnostics = false;
         metrics = false;

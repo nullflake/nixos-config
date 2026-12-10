@@ -38,7 +38,7 @@ nixctl:
 [group('system')]
 cfg:
     @echo "{{BOLD + GREEN}}cfg (Flake Repo Management){{NORMAL}}"
-    @printf '%-34s : %s\n' "cfg copy [raw]" "Concatenate all files into clipboard (file URI or text)"
+    @printf '%-34s : %s\n' "cfg copy [raw]" "Copy non-hidden NixOS files outside assets/images (file URI or text)"
     @printf '%-34s : %s\n' "cfg discard" "Discard uncommitted changes (git reset --hard + clean)"
     @printf '%-34s : %s\n' "cfg diff" "Show staged and unstaged changes with Git colors and no pager"
     @printf '%-34s : %s\n' "cfg edit" "Open configuration repository in Yazi"
@@ -81,6 +81,7 @@ wm:
 [group('desktop')]
 misc:
     @echo "{{BOLD + WHITE}}Miscellaneous Utilities{{NORMAL}}"
+    @printf '%-34s : %s\n' "copy [cfg|hypr|umb] [raw]" "Copy UTF-8 text from the current directory or files from a config preset"
     @printf '%-34s : %s\n' "helium [args]" "Launch Helium browser (arguments are passed through)"
     @printf '%-34s : %s\n' "helium version" "Compare local Helium version with upstream release"
     @printf '%-34s : %s\n' "helium update [version]" "Update version and hash in pkgs/helium.json"

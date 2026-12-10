@@ -2,70 +2,9 @@ cfg() {
   local cfg_dir="$FLAKE"
 
   case "$1" in
-    copy) (
-      emulate -L zsh
-      setopt pipe_fail
-
-      # Concatenates non-hidden files outside assets/images into one text
-      # file. Each file is preceded by a "### <path>" header (omitted in raw
-      # mode).
-      # The result is copied to the clipboard as a file URI, or as plain
-      # text in raw mode.
-      local raw=0
-
-      case "$2" in
-        "") ;;
-        raw) raw=1 ;;
-        *)
-          echo "Usage: cfg copy [raw]" >&2
-          return 1
-          ;;
-      esac
-
-      local output_file="/tmp/nixos-config.txt" tmp_output
-      tmp_output=$(mktemp "${output_file}.XXXXXX") || return 1
-      trap 'rm -f -- "$tmp_output"' EXIT
-      trap 'exit 130' INT
-      trap 'exit 143' TERM
-      trap 'exit 129' HUP
-
-      # Check every read/write; only publish a complete output file.
-      if ! (
-        find -L "$cfg_dir" -path "$cfg_dir/assets/images" -prune -o \
-          -type f -not -path '*/.*' -print0 |
-          sort -z |
-          while IFS= read -r -d '' f; do
-            if (( ! raw )); then
-              printf '### ~/Nixos%s\n' "${f#"$cfg_dir"}" || exit 1
-            fi
-
-            command cat -- "$f" || exit 1
-
-            printf '\n' || exit 1
-          done
-      ) > "$tmp_output"; then
-        print -u2 -- "cfg copy: could not collect all files; clipboard unchanged."
-        return 1
-      fi
-      mv -fT -- "$tmp_output" "$output_file" || return 1
-
-      if (( raw )); then
-        wl-copy -t text/plain < "$output_file" || {
-          local copy_rc=$?
-          print -u2 -- "cfg copy: wl-copy failed (exit $copy_rc)."
-          return "$copy_rc"
-        }
-        echo "Copied to clipboard as text: $output_file"
-      else
-        printf 'file://%s\n' "$output_file" |
-          wl-copy -t text/uri-list || {
-            local copy_rc=$?
-            print -u2 -- "cfg copy: wl-copy failed (exit $copy_rc)."
-            return "$copy_rc"
-          }
-        echo "Copied to clipboard as file: $output_file"
-      fi
-    ) ;;
+    copy)
+      copy cfg "${@:2}"
+      ;;
 
     discard)
       echo "This will discard ALL local changes (reset --hard + clean -fd)."

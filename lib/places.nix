@@ -2,14 +2,15 @@
 let
   inherit (config.home) homeDirectory;
   inherit (config.xdg) userDirs;
+  inherit (userDirs) extraConfig;
   fileUri = path: "file://${lib.concatMapStringsSep "/" lib.escapeURL (lib.splitString "/" path)}";
   bookmark = path: {
     uri = fileUri path;
     label = baseNameOf path;
   };
-  privateFolder = {
-    path = userDirs.extraConfig.PRIVATE;
-    icon = "folder-private";
+  folderIcon = path: name: {
+    inherit path;
+    icon = "folder-${name}";
   };
 in
 {
@@ -27,71 +28,23 @@ in
   ];
 
   customFolderIcons = [
-    {
-      path = userDirs.extraConfig.AGENTS;
-      icon = "folder-ai";
-    }
-    {
-      path = userDirs.extraConfig.ARCHIVE;
-      icon = "folder-archive";
-    }
-    {
-      path = userDirs.extraConfig.CLOUD;
-      icon = "folder-cloud";
-    }
-    {
-      path = "${homeDirectory}/.claude";
-      icon = "folder-claude";
-    }
-    {
-      path = "${homeDirectory}/.codex";
-      icon = "folder-openai";
-    }
-    {
-      path = "${homeDirectory}/.config";
-      icon = "folder-config";
-    }
-    {
-      path = "${homeDirectory}/.local";
-      icon = "folder-local";
-    }
-    {
-      path = "${homeDirectory}/.ssh";
-      icon = "folder-ssh";
-    }
-    {
-      path = "${homeDirectory}/Games";
-      icon = "folder-games";
-    }
-    {
-      path = "${homeDirectory}/Nixos";
-      icon = "folder-nix";
-    }
-    {
-      path = "${userDirs.documents}/Notes";
-      icon = "folder-notes";
-    }
-    {
-      path = "${userDirs.documents}/Obsidian";
-      icon = "folder-obsidian";
-    }
-    privateFolder
-    {
-      path = "${userDirs.videos}/Recordings";
-      icon = "folder-screencast";
-    }
-    {
-      path = userDirs.extraConfig.SOURCES;
-      icon = "folder-repos";
-    }
-    {
-      path = "${userDirs.pictures}/Screenshots";
-      icon = "folder-screenshot";
-    }
-    {
-      path = "${userDirs.pictures}/Wallpapers";
-      icon = "folder-wallpapers";
-    }
+    (folderIcon extraConfig.AGENTS "ai")
+    (folderIcon extraConfig.ARCHIVE "archive")
+    (folderIcon extraConfig.CLOUD "cloud")
+    (folderIcon "${homeDirectory}/.claude" "claude")
+    (folderIcon "${homeDirectory}/.codex" "openai")
+    (folderIcon "${homeDirectory}/.config" "config")
+    (folderIcon "${homeDirectory}/.local" "local")
+    (folderIcon "${homeDirectory}/.ssh" "ssh")
+    (folderIcon "${homeDirectory}/Games" "games")
+    (folderIcon "${homeDirectory}/Nixos" "nix")
+    (folderIcon "${userDirs.documents}/Notes" "notes")
+    (folderIcon "${userDirs.documents}/Obsidian" "obsidian")
+    (folderIcon extraConfig.PRIVATE "private")
+    (folderIcon "${userDirs.videos}/Recordings" "screencast")
+    (folderIcon extraConfig.SOURCES "repos")
+    (folderIcon "${userDirs.pictures}/Screenshots" "screenshot")
+    (folderIcon "${userDirs.pictures}/Wallpapers" "wallpapers")
   ];
 
   configDirs = map bookmark [

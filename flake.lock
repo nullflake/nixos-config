@@ -3,11 +3,11 @@
     "desktop-icons": {
       "flake": false,
       "locked": {
-        "lastModified": 1796872528,
-        "narHash": "sha256-oQyFIkHP9Vm/esjMpsqRLbxKC0mEBNDNEM7NbVKGvTQ=",
+        "lastModified": 1796873809,
+        "narHash": "sha256-MKbEwBd4qs60OMi4ifHuQ9I1RjbrR20X0Cl/ocOaTC0=",
         "owner": "nullflake",
         "repo": "desktop-icons",
-        "rev": "eca834270e98e9cb6c6c12944a60342fc089b846",
+        "rev": "b180257bc6822712278aae4b5029ace9b3fca72a",
         "type": "github"
       },
       "original": {
@@ -155,11 +155,11 @@
         "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
       },
       "locked": {
-        "lastModified": 1796866358,
-        "narHash": "sha256-tUx0mcHOj6eaQjARlBvzJ+wg/XRUCCp5U+PpKspJwv4=",
+        "lastModified": 1796873529,
+        "narHash": "sha256-KIeknsH8taZed8m4O81irX5VWyijjIq8Lc26Gv1dQR0=",
         "ref": "refs/heads/main",
-        "rev": "971d64d43da2b770fd05f9f43dd665aba8a5baed",
-        "revCount": 1916,
+        "rev": "211c436f25cc64b1fd2201e0e9c1118e39f9bb21",
+        "revCount": 1917,
         "type": "git",
         "url": "https://github.com/noctalia-dev/umbriel"
       },

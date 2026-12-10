@@ -40,8 +40,24 @@ in
       icon = "folder-cloud";
     }
     {
+      path = "${homeDirectory}/.claude";
+      icon = "folder-claude";
+    }
+    {
+      path = "${homeDirectory}/.codex";
+      icon = "folder-openai";
+    }
+    {
       path = "${homeDirectory}/.config";
       icon = "folder-config";
+    }
+    {
+      path = "${homeDirectory}/.local";
+      icon = "folder-local";
+    }
+    {
+      path = "${homeDirectory}/.ssh";
+      icon = "folder-ssh";
     }
     {
       path = "${homeDirectory}/Games";

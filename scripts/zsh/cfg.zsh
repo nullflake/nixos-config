@@ -125,88 +125,6 @@ cfg() {
       git -C "$cfg_dir" log --oneline
       ;;
 
-    push)
-      echo "Formatting Nix files..."
-      (
-        cd "$cfg_dir" || exit 1
-        command nix fmt .
-      ) || {
-        echo "Error: nix fmt failed." >&2
-        return 1
-      }
-
-      # Stage all new and modified files.
-      if ! git -C "$cfg_dir" add .; then
-        echo "Error: Failed to stage changes." >&2
-        return 1
-      fi
-
-      local upstream
-      upstream=$(git -C "$cfg_dir" \
-        rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)
-
-      if ! git -C "$cfg_dir" rev-parse --verify HEAD >/dev/null 2>&1; then
-
-        # Unborn branch: the first commit has to be created.
-        if git -C "$cfg_dir" diff --cached --quiet; then
-          echo "No commits yet and nothing to commit. Push skipped."
-          return 0
-        fi
-
-        if ! git -C "$cfg_dir" commit; then
-          echo "Error: Failed to create commit." >&2
-          return 1
-        fi
-
-      elif git -C "$cfg_dir" diff-index --quiet HEAD --; then
-
-        # No working-tree changes.
-        if [[ -z "$upstream" ]]; then
-          echo "No upstream configured. Pushing and setting upstream..."
-        else
-          # Check for unpushed commits.
-          if ! git -C "$cfg_dir" rev-list --count "$upstream"..HEAD |
-            grep -q '[1-9]'; then
-            echo "No changes detected. Push skipped."
-            return 0
-          fi
-
-          echo "No new changes, but found unpushed commit(s). Continuing to push..."
-        fi
-
-      else
-
-        # New changes exist -> Open default editor for commit message
-        if ! git -C "$cfg_dir" commit; then
-          echo "Error: Failed to create commit." >&2
-          return 1
-        fi
-      fi
-
-      if [[ -n "$upstream" ]]; then
-
-        echo "Fetching remote updates and applying rebase..."
-
-        if ! git -C "$cfg_dir" pull --rebase --autostash; then
-          echo "Error: Conflict encountered during pull --rebase." >&2
-          echo "Manual resolution is required inside $cfg_dir before proceeding." >&2
-          return 1
-        fi
-
-        if ! git -C "$cfg_dir" push; then
-          echo "Error: Push failed." >&2
-          return 1
-        fi
-
-      else
-
-        if ! git -C "$cfg_dir" push -u origin HEAD; then
-          echo "Error: Push failed." >&2
-          return 1
-        fi
-      fi
-      ;;
-
     rewind)
       if [[ -z "$2" ]]; then
         echo "Usage: cfg rewind <commit>"
@@ -256,6 +174,19 @@ cfg() {
       fi
       ;;
 
+    ship)
+      if (( $# != 1 )); then
+        echo "Usage: cfg ship" >&2
+        return 1
+      fi
+
+      cfg fmt || return
+      (
+        cd "$cfg_dir" || exit 1
+        ship
+      )
+      ;;
+
     status)
       git -C "$cfg_dir" status
       ;;
@@ -285,8 +216,8 @@ cfg() {
       echo "  edit"
       echo "  fmt"
       echo "  log"
-      echo "  push"
       echo "  rewind <commit>"
+      echo "  ship"
       echo "  status"
       echo "  track"
       echo "  tree"
@@ -305,8 +236,8 @@ _cfg_completion() {
     edit
     fmt
     log
-    push
     rewind
+    ship
     status
     track
     tree

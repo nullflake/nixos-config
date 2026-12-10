@@ -1,4 +1,4 @@
-{ pkgs, inputs, ... }:
+{ pkgs, ... }:
 {
   home.packages = with pkgs; [
     # Browsers
@@ -74,7 +74,6 @@
     slurp
 
     # Desktop integration
-    inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
     libnotify
     wl-clipboard
 

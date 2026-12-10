@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -54,6 +55,8 @@ let
   '';
 in
 {
+  home.packages = [ inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+
   xdg.configFile =
     lib.listToAttrs (
       map (file: {

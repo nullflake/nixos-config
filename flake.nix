@@ -57,15 +57,16 @@
             flake.lock (nixctl update, nh) need this path instead.
           */
           flakeDir = "/home/${host.username}/Nixos";
+
+          moduleArgs = {
+            inherit inputs flakeDir;
+            inherit (host) username;
+          };
         in
         lib.nixosSystem {
           inherit (host) system;
 
-          specialArgs = {
-            inherit inputs;
-            username = host.username;
-            inherit flakeDir;
-          };
+          specialArgs = moduleArgs;
 
           modules = host.modules ++ [
             {
@@ -97,11 +98,7 @@
               home-manager.useUserPackages = true;
               home-manager.backupFileExtension = "backup";
 
-              home-manager.extraSpecialArgs = {
-                inherit inputs;
-                username = host.username;
-                inherit flakeDir;
-              };
+              home-manager.extraSpecialArgs = moduleArgs;
             }
 
             host.configuration

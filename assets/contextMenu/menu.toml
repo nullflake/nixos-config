@@ -48,10 +48,22 @@ label = "Quick Settings"
         { label = "Toggle Forced Mode", command = ["context-menu-actions", "noctalia", "action", "Night Light", "nightlight-force-toggle"], keep_parent_open = true },
     ]
 
-[[items]]
-label = "Settings"
-command = ["context-menu-actions", "noctalia", "action", "Settings", "settings-open"]
+    [[items.submenu]]
+    label = "Theme Mode"
+    submenu = [
+        { label = "Light", command = ["context-menu-actions", "noctalia", "action", "Theme Mode", "theme-mode-set", "light"], keep_parent_open = true },
+        { label = "Dark", command = ["context-menu-actions", "noctalia", "action", "Theme Mode", "theme-mode-set", "dark"], keep_parent_open = true },
+        { label = "Auto", command = ["context-menu-actions", "noctalia", "action", "Theme Mode", "theme-mode-set", "auto"], keep_parent_open = true },
+    ]
+
+    [[items.submenu]]
+    label = "Wallpaper"
+    command = ["context-menu-actions", "noctalia", "action", "Wallpaper", "panel-open", "wallpaper"]
 
 [[items]]
 label = "Session"
 command = ["context-menu-actions", "noctalia", "action", "Session", "panel-open", "session"]
+
+[[items]]
+label = "Settings"
+command = ["context-menu-actions", "noctalia", "action", "Settings", "settings-open"]

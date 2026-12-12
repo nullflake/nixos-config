@@ -16,7 +16,7 @@ end = [
     "input_volume",
     "brightness",
     "battery",
-    "session"
+    "control-center"
 ]
 font_family = "Rubik"
 margin_edge = 10
@@ -236,7 +236,7 @@ umbriel_overview_type_to_launch_enabled = true
     mru = true
 
 [theme]
-custom_palette = "Tomorrow"
+custom_palette = "Ratio"
 mode = "dark"
 source = "custom"
 

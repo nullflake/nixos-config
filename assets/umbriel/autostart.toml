@@ -5,5 +5,5 @@ autostart = [
     # Activate NixOS graphical session services for this compositor session.
     "systemctl --user start nixos-fake-graphical-session.target",
     # Start the Noctalia desktop shell.
-    "noctalia"
+    "noctalia",
 ]

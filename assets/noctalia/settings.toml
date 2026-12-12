@@ -23,6 +23,9 @@ margin_edge = 10
 margin_ends = 10
 start = [ "workspaces" ]
 
+    [bar.default.dead_zone]
+    click_through = true
+
 [brightness]
 enable_ddcutil = true
 
@@ -50,7 +53,7 @@ margin_edge = 16
 reserve_space = false
 
 [hooks]
-started = "helium & kitty & zeditor & obsidian & spotify"
+started = "context-menu & helium & kitty & zeditor & obsidian & spotify"
 
 [idle]
 behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
@@ -254,6 +257,10 @@ source = "custom"
     [theme.templates.user.zed]
     input_path = "templates/zed.json"
     output_path = "$XDG_CONFIG_HOME/zed/themes/noctalia.json"
+
+    [theme.templates.user.contextMenu]
+    input_path = "templates/contextMenu.css.in"
+    output_path = "$XDG_CONFIG_HOME/contextMenu/noctalia.css"
 
 [wallpaper]
 directory = "~/Pictures/Wallpapers"

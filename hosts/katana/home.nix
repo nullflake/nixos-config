@@ -13,6 +13,7 @@
     ../../modules/home/cli/zsh.nix
 
     ../../modules/home/desktopEntries.nix
+    ../../modules/home/contextMenu.nix
     ../../modules/home/environment.nix
     ../../modules/home/kitty.nix
     ../../modules/home/luciole.nix

@@ -1,0 +1,3 @@
+[[items]]
+label = "Settings"
+command = ["noctalia", "msg", "settings-open"]

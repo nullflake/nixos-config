@@ -73,6 +73,7 @@ wm:
     @printf '%-34s : %s\n' "umb tree" "Show Umbriel config tree"
     @printf '%-34s : %s\n' "umb copy [raw]" "Copy Umbriel *.toml files to clipboard (file URI or text)"
     @printf '%-34s : %s\n' "umb reload" "Reload Umbriel configuration"
+    @printf '%-34s : %s\n' "context-menu --restart" "Restart the desktop context menu"
     @printf '%-34s : %s\n' "umb keybinds" "Open Umbriel keybindings cheatsheet"
     @printf '%-34s : %s\n' "umb windows" "List active Umbriel windows"
     @printf '%-34s : %s\n' "kitty opacity [VAL]" "Get or set Kitty background opacity (~/.config/kitty/opacity.conf)"

@@ -66,6 +66,7 @@ in
     )
     // {
       "noctalia/templates/places-mode".text = "{{ mode }}\n";
+      "noctalia/templates/contextMenu.css.in".source = ../../assets/contextMenu/noctaliaTemplate.css.in;
       "noctalia/settings.toml".source = pkgs.replaceVars (configDir + "/settings.toml") {
         wallpaper = ../../assets/images/wallpaper;
         inherit applyPlacesTheme;

@@ -31,6 +31,9 @@ constexpr int inset = 12;
 constexpr int fontSize = 14;
 constexpr int scaleUnits = 120;
 constexpr int defaultWidth = 150;
+constexpr int statusColumnWidth = 105;
+constexpr int statusGap = 8;
+constexpr char countryCodeHint[] = "Country code · e.g. DE";
 
 struct Pixels {
     wl_buffer* buffer = nullptr;
@@ -112,6 +115,12 @@ struct WaylandMenu::State {
         State& owner;
         Output& output;
         std::vector<MenuItem> items;
+        std::vector<std::string> statusSource;
+        // Descendants share their nearest status provider and close before it.
+        Popup* statusOwner = nullptr;
+        std::optional<MenuStatus> status;
+        guint statusTimer = 0;
+        bool statusPending = false;
         wl_surface* surface = nullptr;
         xdg_surface* shellSurface = nullptr;
         xdg_popup* popup = nullptr;
@@ -128,6 +137,7 @@ struct WaylandMenu::State {
         int anchorWidth = 1;
         int anchorHeight = 1;
         bool child = false;
+        bool opensLeft = false;
         bool configured = false;
         std::uint32_t scale = 0;
 
@@ -145,13 +155,13 @@ struct WaylandMenu::State {
         bool reading;
     };
 
-    struct SubmenuLoad {
+    struct PopupQuery {
         std::weak_ptr<Popup> popup;
         GSubprocess* process = nullptr;
         GCancellable* cancellation = nullptr;
         guint timeout = 0;
 
-        ~SubmenuLoad() {
+        ~PopupQuery() {
             if (timeout) g_source_remove(timeout);
             g_clear_object(&process);
             g_clear_object(&cancellation);
@@ -216,7 +226,8 @@ struct WaylandMenu::State {
     void setRootInteractive(Output& output, bool active);
     void showPopup(const std::shared_ptr<Popup>& popup, Popup* parent, std::uint32_t serial);
     void replaceItems(Popup& popup, std::vector<MenuItem> entries);
-    void loadSubmenu(const std::shared_ptr<Popup>& popup, const std::vector<std::string>& arguments);
+    void updateStatus(Popup& popup, MenuStatus status);
+    void queryPopup(const std::shared_ptr<Popup>& popup, const std::vector<std::string>& arguments);
     std::size_t depthOf(const Popup& popup) const;
     std::optional<std::size_t> popupUnderPointer() const;
     std::optional<std::size_t> itemUnderPointer(const Popup& popup) const;
@@ -225,7 +236,7 @@ struct WaylandMenu::State {
     void scroll(Popup& popup, int direction);
     void button(std::uint32_t serial, std::uint32_t button, bool pressed);
     void select(std::size_t depth, std::size_t index);
-    void launch(std::vector<std::string> arguments);
+    void launch(std::vector<std::string> arguments, std::size_t closeDepth);
     void editCountryCode(Popup& popup, xkb_keysym_t symbol);
     void navigate(Popup& popup, int direction, bool boundary = false);
     void key(xkb_keysym_t symbol);
@@ -248,6 +259,7 @@ WaylandMenu::State::Output::~Output() {
 }
 
 WaylandMenu::State::Popup::~Popup() {
+    if (statusTimer) g_source_remove(statusTimer);
     if (fractional) wp_fractional_scale_v1_destroy(fractional);
     if (viewport) wp_viewport_destroy(viewport);
     if (popup) xdg_popup_destroy(popup);
@@ -566,7 +578,16 @@ int WaylandMenu::State::menuWidth(const Popup& popup) const {
         pango_layout_set_text(layout, item.label.c_str(), -1);
         int textWidth;
         pango_layout_get_pixel_size(layout, &textWidth, nullptr);
-        width = std::max(width, textWidth + 2 * inset + (branches(item) ? 18 : 0));
+        if (item.kind == MenuItem::Kind::countryCode) {
+            pango_layout_set_text(layout, countryCodeHint, -1);
+            int hintWidth;
+            pango_layout_get_pixel_size(layout, &hintWidth, nullptr);
+            // Keep room for glyph rounding when the hint is rendered at fractional scale.
+            textWidth = std::max(textWidth, hintWidth + 2 * padding);
+        }
+        // Reserve space only on rows with status and keep it stable during updates.
+        const int statusSpace = item.statusKey.empty() ? 0 : statusColumnWidth + statusGap;
+        width = std::max(width, textWidth + 2 * inset + statusSpace + (branches(item) ? 18 : 0));
     }
     g_object_unref(layout);
     g_object_unref(context);
@@ -625,12 +646,18 @@ void WaylandMenu::State::render(Popup& popup) {
         }
 
         const bool submenu = branches(item);
-        color(paint, palette.foreground, item.kind == MenuItem::Kind::disabled ? 0.5 : 1);
-        pango_layout_set_width(layout, std::max(1, popup.width - 2 * inset - (submenu ? 18 : 0)) * PANGO_SCALE);
-        const std::string inputLabel = editing
-            ? (popup.countryCode.empty() ? "Country code · e.g. DE" : "Country code · " + popup.countryCode)
-            : std::string{};
-        pango_layout_set_text(layout, editing ? inputLabel.c_str() : item.label.c_str(), -1);
+        const bool disabled = item.kind == MenuItem::Kind::disabled && item.statusKey.empty();
+        color(paint, palette.foreground, disabled ? 0.5 : 1);
+        const int rowWidth = std::max(2, popup.width - 2 * inset - (submenu ? 18 : 0));
+        const int statusWidth = item.statusKey.empty() ? 0 : std::min(statusColumnWidth, rowWidth * 2 / 3);
+        const int labelWidth = std::max(1, rowWidth - statusWidth - (statusWidth ? statusGap : 0));
+        pango_layout_set_alignment(layout, PANGO_ALIGN_LEFT);
+        pango_layout_set_width(layout, labelWidth * PANGO_SCALE);
+        std::string text;
+        if (editing) {
+            text = popup.countryCode.empty() ? countryCodeHint : "Country code · " + popup.countryCode;
+        }
+        pango_layout_set_text(layout, text.empty() ? item.label.c_str() : text.c_str(), -1);
         PangoRectangle logical;
         pango_layout_get_extents(layout, nullptr, &logical);
         const auto baseline = pango_layout_get_baseline(layout) / double(PANGO_SCALE);
@@ -644,6 +671,21 @@ void WaylandMenu::State::render(Popup& popup) {
         cairo_device_to_user(paint, &textX, &textY);
         cairo_move_to(paint, textX, textY - baseline);
         pango_cairo_show_layout(paint, layout);
+        if (statusWidth) {
+            const char* statusText = "Checking…";
+            if (popup.statusOwner && popup.statusOwner->status) {
+                const auto& statuses = *popup.statusOwner->status;
+                const auto status = statuses.find(item.statusKey);
+                statusText = status == statuses.end() ? "Unavailable" : status->second.c_str();
+            }
+            color(paint, palette.foreground, 0.72);
+            pango_layout_set_alignment(layout, PANGO_ALIGN_RIGHT);
+            pango_layout_set_width(layout, statusWidth * PANGO_SCALE);
+            pango_layout_set_text(layout, statusText, -1);
+            cairo_move_to(paint, textX + rowWidth - statusWidth, textY - baseline);
+            pango_cairo_show_layout(paint, layout);
+            color(paint, palette.foreground);
+        }
         if (submenu) {
             const double mid = y + rowHeight / 2.0;
             cairo_move_to(paint, popup.width - 16, mid - 4);
@@ -670,8 +712,13 @@ xdg_positioner* WaylandMenu::State::positioner(const Popup& popup) {
     auto* position = xdg_wm_base_create_positioner(shell);
     xdg_positioner_set_size(position, popup.width, popup.height);
     xdg_positioner_set_anchor_rect(position, popup.anchorX, popup.anchorY, popup.anchorWidth, popup.anchorHeight);
-    xdg_positioner_set_anchor(position, popup.child ? XDG_POSITIONER_ANCHOR_TOP_RIGHT : XDG_POSITIONER_ANCHOR_BOTTOM_RIGHT);
-    xdg_positioner_set_gravity(position, XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
+    if (popup.opensLeft) {
+        xdg_positioner_set_anchor(position, XDG_POSITIONER_ANCHOR_TOP_LEFT);
+        xdg_positioner_set_gravity(position, XDG_POSITIONER_GRAVITY_BOTTOM_LEFT);
+    } else {
+        xdg_positioner_set_anchor(position, popup.child ? XDG_POSITIONER_ANCHOR_TOP_RIGHT : XDG_POSITIONER_ANCHOR_BOTTOM_RIGHT);
+        xdg_positioner_set_gravity(position, XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
+    }
     xdg_positioner_set_constraint_adjustment(position, XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_X
         | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_Y | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X
         | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_Y);
@@ -720,8 +767,10 @@ void WaylandMenu::State::showPopup(const std::shared_ptr<Popup>& popup, Popup* p
     }
 
     static const xdg_popup_listener popupListener{
-        .configure = [](void* data, xdg_popup*, int, int, int width, int height) {
+        .configure = [](void* data, xdg_popup*, int x, int, int width, int height) {
             auto& popup = *static_cast<Popup*>(data);
+            // Use the direction the compositor chose, including a flip at the screen edge.
+            if (popup.child && x != 0) popup.opensLeft = x < 0;
             popup.width = width;
             popup.height = height;
         },
@@ -796,13 +845,25 @@ void WaylandMenu::State::openChild(std::size_t depth, std::size_t index) {
     const auto& item = parent.items[index];
     auto child = std::make_shared<Popup>(*this, parent.output, item.children);
     child->child = true;
+    child->opensLeft = parent.opensLeft;
     // Both horizontal anchor edges matter when the compositor flips the submenu.
     child->anchorWidth = parent.width;
     child->anchorY = padding + static_cast<int>(index - parent.first) * rowHeight;
     child->anchorHeight = rowHeight;
     if (item.kind == MenuItem::Kind::source) child->items = {placeholder("Loading…")};
+    child->statusSource = item.statusSource;
+    child->statusOwner = child->statusSource.empty() ? parent.statusOwner : child.get();
     showPopup(child, &parent, 0);
-    if (item.kind == MenuItem::Kind::source) loadSubmenu(child, item.arguments);
+    if (item.kind == MenuItem::Kind::source) queryPopup(child, item.arguments);
+    if (!child->statusSource.empty()) {
+        queryPopup(child, child->statusSource);
+        child->statusTimer = g_timeout_add_full(G_PRIORITY_DEFAULT, 1000, [](gpointer data) -> gboolean {
+            if (auto popup = static_cast<std::weak_ptr<Popup>*>(data)->lock()) {
+                popup->owner.queryPopup(popup, popup->statusSource);
+            }
+            return G_SOURCE_CONTINUE;
+        }, new std::weak_ptr<Popup>(child), [](gpointer data) { delete static_cast<std::weak_ptr<Popup>*>(data); });
+    }
 }
 
 void WaylandMenu::State::replaceItems(Popup& popup, std::vector<MenuItem> entries) {
@@ -826,21 +887,36 @@ void WaylandMenu::State::replaceItems(Popup& popup, std::vector<MenuItem> entrie
     render(popup);
 }
 
-void WaylandMenu::State::loadSubmenu(const std::shared_ptr<Popup>& popup, const std::vector<std::string>& arguments) {
-    auto load = std::make_unique<SubmenuLoad>();
+void WaylandMenu::State::updateStatus(Popup& popup, MenuStatus status) {
+    if (popup.status == status) return;
+    popup.status = std::move(status);
+    for (const auto& open : popups) {
+        if (open->statusOwner == &popup && std::ranges::any_of(open->items, [](const auto& item) {
+            return !item.statusKey.empty();
+        })) render(*open);
+    }
+}
+
+void WaylandMenu::State::queryPopup(const std::shared_ptr<Popup>& popup, const std::vector<std::string>& arguments) {
+    const bool live = !popup->statusSource.empty();
+    if (popup->statusPending) return;
+    auto load = std::make_unique<PopupQuery>();
     load->popup = popup;
     const auto argv = commandArgs(arguments);
     GError* error = nullptr;
     load->process = g_subprocess_newv(argv.data(), G_SUBPROCESS_FLAGS_STDOUT_PIPE, &error);
     if (!load->process) {
-        std::cerr << "Cannot load submenu: " << error->message << '\n';
+        std::cerr << "Cannot query " << arguments.front() << ": " << error->message << '\n';
         g_error_free(error);
-        replaceItems(*popup, {placeholder("Menu items unavailable")});
+        if (live) updateStatus(*popup, {});
+        else replaceItems(*popup, {placeholder("Menu items unavailable")});
         return;
     }
+    popup->statusPending = live;
     load->cancellation = g_cancellable_new();
-    load->timeout = g_timeout_add(750, [](gpointer data) -> gboolean {
-        auto& load = *static_cast<SubmenuLoad*>(data);
+    // A network snapshot allows one second each for NetworkManager and systemd.
+    load->timeout = g_timeout_add(live ? 2500 : 750, [](gpointer data) -> gboolean {
+        auto& load = *static_cast<PopupQuery*>(data);
         load.timeout = 0;
         g_subprocess_force_exit(load.process);
         g_cancellable_cancel(load.cancellation);
@@ -849,18 +925,25 @@ void WaylandMenu::State::loadSubmenu(const std::shared_ptr<Popup>& popup, const 
     auto* pending = load.release();
     g_subprocess_communicate_utf8_async(pending->process, nullptr, pending->cancellation,
         [](GObject* object, GAsyncResult* result, gpointer data) {
-            const std::unique_ptr<SubmenuLoad> load(static_cast<SubmenuLoad*>(data));
+            const std::unique_ptr<PopupQuery> load(static_cast<PopupQuery*>(data));
             gchar* output = nullptr;
             GError* error = nullptr;
             const bool read = g_subprocess_communicate_utf8_finish(G_SUBPROCESS(object), result, &output, nullptr, &error);
             if (auto popup = load->popup.lock()) {
-                auto entries = read && output && g_subprocess_get_successful(load->process)
-                    ? readSubmenu(output) : std::unexpected(error ? std::string(error->message) : "Submenu command failed");
-                if (entries) {
-                    popup->owner.replaceItems(*popup, std::move(*entries));
+                const bool success = read && output && g_subprocess_get_successful(load->process);
+                if (!popup->statusSource.empty()) {
+                    popup->statusPending = false;
+                    auto status = success ? readMenuStatus(output) : std::unexpected(std::string("Status command failed"));
+                    popup->owner.updateStatus(*popup, status ? std::move(*status) : MenuStatus{});
                 } else {
-                    std::cerr << "Cannot load submenu: " << entries.error() << '\n';
-                    popup->owner.replaceItems(*popup, {placeholder("Menu items unavailable")});
+                    auto entries = success ? readSubmenu(output)
+                        : std::unexpected(error ? std::string(error->message) : "Submenu command failed");
+                    if (entries) {
+                        popup->owner.replaceItems(*popup, std::move(*entries));
+                    } else {
+                        std::cerr << "Cannot load submenu: " << entries.error() << '\n';
+                        popup->owner.replaceItems(*popup, {placeholder("Menu items unavailable")});
+                    }
                 }
             }
             g_free(output);
@@ -919,7 +1002,7 @@ void WaylandMenu::State::select(std::size_t depth, std::size_t index) {
     if (branches(item)) {
         openChild(depth, index);
     } else if (item.kind == MenuItem::Kind::command) {
-        launch(item.arguments);
+        launch(item.arguments, item.keepParentOpen ? depth : 0);
     } else if (item.kind == MenuItem::Kind::countryCode) {
         closeFrom(depth + 1);
         cancelHover();
@@ -929,8 +1012,8 @@ void WaylandMenu::State::select(std::size_t depth, std::size_t index) {
     }
 }
 
-void WaylandMenu::State::launch(std::vector<std::string> arguments) {
-    closeFrom(0);
+void WaylandMenu::State::launch(std::vector<std::string> arguments, std::size_t closeDepth) {
+    closeFrom(closeDepth);
     wl_display_flush(display);
     const auto argv = commandArgs(arguments);
     GError* error = nullptr;
@@ -951,9 +1034,10 @@ void WaylandMenu::State::editCountryCode(Popup& popup, xkb_keysym_t symbol) {
         if (!popup.countryCode.empty()) popup.countryCode.pop_back();
     } else if (symbol == XKB_KEY_Return || symbol == XKB_KEY_KP_Enter) {
         if (popup.countryCode.size() == 2) {
-            auto arguments = popup.items[*popup.editing].arguments;
+            const auto& item = popup.items[*popup.editing];
+            auto arguments = item.arguments;
             arguments.push_back(popup.countryCode);
-            launch(std::move(arguments));
+            launch(std::move(arguments), item.keepParentOpen ? depthOf(popup) : 0);
         }
         return;
     } else if (popup.countryCode.size() < 2

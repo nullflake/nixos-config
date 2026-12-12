@@ -52,7 +52,19 @@ void validateArguments(const std::vector<std::string>& args) {
     }
 }
 
-std::vector<MenuItem> tomlItems(const toml::array* entries) {
+std::vector<std::string> tomlArguments(const toml::array* values) {
+    if (!values) throw std::runtime_error("Menu commands must be arrays of strings");
+    std::vector<std::string> arguments;
+    for (const auto& arg : *values) {
+        const auto value = arg.value<std::string>();
+        if (!value) throw std::runtime_error("Menu commands must be arrays of strings");
+        arguments.push_back(*value);
+    }
+    validateArguments(arguments);
+    return arguments;
+}
+
+std::vector<MenuItem> tomlItems(const toml::array* entries, bool hasStatusSource = false) {
     if (!entries) {
         throw std::runtime_error("Expected an array of menu items");
     }
@@ -66,20 +78,31 @@ std::vector<MenuItem> tomlItems(const toml::array* entries) {
 
         MenuItem item;
         item.label = label(*name);
+        if (const auto status = (*fields)["status_key"]) {
+            const auto key = status.value<std::string>();
+            if (!hasStatusSource || !key || key->empty() || key->find('\0') != std::string::npos) {
+                throw std::runtime_error("status_key requires a nonempty string and an enclosing status_source");
+            }
+            item.statusKey = *key;
+        }
         if (const auto* action = findAction([&](auto key) { return fields->contains(key); })) {
             item.kind = action->kind;
             const auto values = (*fields)[action->name].as_array();
-            if (item.kind == MenuItem::Kind::submenu) {
-                item.children = tomlItems(values);
-            } else {
-                if (!values) throw std::runtime_error("Menu commands must be arrays of strings");
-                for (const auto& arg : *values) {
-                    const auto value = arg.value<std::string>();
-                    if (!value) throw std::runtime_error("Menu commands must be arrays of strings");
-                    item.arguments.push_back(*value);
-                }
-                validateArguments(item.arguments);
+            if (item.kind != MenuItem::Kind::submenu) item.arguments = tomlArguments(values);
+        }
+        if (const auto source = (*fields)["status_source"]) {
+            if (item.kind != MenuItem::Kind::submenu) throw std::runtime_error("status_source requires a submenu");
+            item.statusSource = tomlArguments(source.as_array());
+        }
+        if (item.kind == MenuItem::Kind::submenu) {
+            item.children = tomlItems((*fields)["submenu"].as_array(), hasStatusSource || !item.statusSource.empty());
+        }
+        if (const auto option = (*fields)["keep_parent_open"]) {
+            const auto enabled = option.value<bool>();
+            if (!enabled || (item.kind != MenuItem::Kind::command && item.kind != MenuItem::Kind::countryCode)) {
+                throw std::runtime_error("keep_parent_open requires a boolean and a command or country_code action");
             }
+            item.keepParentOpen = *enabled;
         }
         items.push_back(std::move(item));
     }
@@ -134,6 +157,20 @@ std::expected<std::vector<MenuItem>, std::string> readMenu(const std::filesystem
 std::expected<std::vector<MenuItem>, std::string> readSubmenu(const char* json) {
     try {
         return jsonItems(Json::parse(json));
+    } catch (const std::exception& error) {
+        return std::unexpected(error.what());
+    }
+}
+
+std::expected<MenuStatus, std::string> readMenuStatus(const char* json) {
+    try {
+        auto values = Json::parse(json).get<MenuStatus>();
+        for (const auto& [key, value] : values) {
+            if (value.empty() || value.find_first_of("\0\r\n", 0, 3) != std::string::npos) {
+                throw std::runtime_error("Menu status values must be nonempty single-line strings");
+            }
+        }
+        return values;
     } catch (const std::exception& error) {
         return std::unexpected(error.what());
     }

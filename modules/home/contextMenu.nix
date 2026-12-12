@@ -1,6 +1,4 @@
 {
-  config,
-  flakeDir,
   lib,
   pkgs,
   ...
@@ -28,11 +26,19 @@ let
   contextMenuActions = pkgs.writeShellApplication {
     name = "context-menu-actions";
     runtimeInputs = [
+      pkgs.curl
+      pkgs.jq
       pkgs.libnotify
+      pkgs.networkmanager
+      pkgs.ookla-speedtest
       pkgs.proton-vpn-cli
+      pkgs.systemd
       (lib.getBin pkgs.util-linux)
     ];
-    text = builtins.readFile ../../scripts/services/contextMenuActions.sh;
+    text = ''
+      export CONTEXT_MENU_COUNTRIES="${pkgs.isocodes}/share/iso-codes/json/iso_3166-1.json"
+      ${builtins.readFile ../../scripts/services/contextMenuActions.sh}
+    '';
   };
 in
 {
@@ -40,6 +46,6 @@ in
     contextMenu
     contextMenuActions
   ];
-  xdg.configFile."contextMenu/menu.toml".source =
-    config.lib.file.mkOutOfStoreSymlink "${flakeDir}/assets/contextMenu/menu.toml";
+  # Keep the menu definition and the commands it calls in the same Home Manager generation.
+  xdg.configFile."contextMenu/menu.toml".source = ../../assets/contextMenu/menu.toml;
 }

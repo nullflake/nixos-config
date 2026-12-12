@@ -1,24 +1,57 @@
 [[items]]
 label = "Network"
+status_source = ["context-menu-actions", "network", "status"]
+
+    [[items.submenu]]
+    label = "Connection"
+    status_key = "connection"
+
+    [[items.submenu]]
+    label = "Speed Test"
+    submenu = [
+        { label = "Auto", command = ["context-menu-actions", "network", "speedtest"] },
+        { label = "By Country Code…", country_code = ["context-menu-actions", "network", "speedtest"] },
+    ]
 
     [[items.submenu]]
     label = "Proton VPN"
     submenu = [
-        { label = "Connect to Switzerland", command = ["context-menu-actions", "vpn", "connect", "CH"] },
-        { label = "Connect to Netherlands", command = ["context-menu-actions", "vpn", "connect", "NL"] },
-        { label = "Connect by Country Code…", country_code = ["context-menu-actions", "vpn", "connect"] },
-        { label = "Disconnect", command = ["context-menu-actions", "vpn", "disconnect"] },
-        { label = "Show Status", command = ["context-menu-actions", "vpn", "status"] },
+        { label = "Connect to Switzerland", command = ["context-menu-actions", "vpn", "connect", "CH"], keep_parent_open = true },
+        { label = "Connect to Netherlands", command = ["context-menu-actions", "vpn", "connect", "NL"], keep_parent_open = true },
+        { label = "Connect by Country Code…", country_code = ["context-menu-actions", "vpn", "connect"], keep_parent_open = true },
+        { label = "Disconnect", command = ["context-menu-actions", "vpn", "disconnect"], keep_parent_open = true },
+        { label = "Status", status_key = "proton", command = ["context-menu-actions", "vpn", "status"] },
     ]
 
     [[items.submenu]]
     label = "Zapret"
     submenu = [
-        { label = "Start Zapret", command = ["context-menu-actions", "zapret", "start"] },
-        { label = "Stop Zapret", command = ["context-menu-actions", "zapret", "stop"] },
-        { label = "Show Status", command = ["context-menu-actions", "zapret", "status"] },
+        { label = "Start Zapret", command = ["context-menu-actions", "zapret", "start"], keep_parent_open = true },
+        { label = "Stop Zapret", command = ["context-menu-actions", "zapret", "stop"], keep_parent_open = true },
+        { label = "Status", status_key = "zapret", command = ["context-menu-actions", "zapret", "status"] },
+    ]
+
+[[items]]
+label = "Quick Settings"
+
+    [[items.submenu]]
+    label = "Keep Awake"
+    submenu = [
+        { label = "Turn On", command = ["context-menu-actions", "noctalia", "action", "Keep Awake", "caffeine-enable"], keep_parent_open = true },
+        { label = "Turn Off", command = ["context-menu-actions", "noctalia", "action", "Keep Awake", "caffeine-disable"], keep_parent_open = true },
+    ]
+
+    [[items.submenu]]
+    label = "Night Light"
+    submenu = [
+        { label = "Toggle Schedule", command = ["context-menu-actions", "noctalia", "action", "Night Light", "nightlight-toggle"], keep_parent_open = true },
+        { label = "Toggle Forced Mode", command = ["context-menu-actions", "noctalia", "action", "Night Light", "nightlight-force-toggle"], keep_parent_open = true },
     ]
 
 [[items]]
 label = "Settings"
-command = ["noctalia", "msg", "settings-open"]
+command = ["context-menu-actions", "noctalia", "action", "Settings", "settings-open"]
+
+[[items]]
+label = "Session"
+command = ["context-menu-actions", "noctalia", "action", "Session", "panel-open", "session"]

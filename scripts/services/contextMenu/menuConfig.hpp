@@ -4,6 +4,7 @@
 #include <expected>
 #include <filesystem>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 struct MenuItem {
@@ -13,7 +14,12 @@ struct MenuItem {
     Kind kind = Kind::disabled;
     std::vector<std::string> arguments;
     std::vector<MenuItem> children;
+    std::vector<std::string> statusSource;
+    std::string statusKey;
+    bool keepParentOpen = false;
 };
+
+using MenuStatus = std::unordered_map<std::string, std::string>;
 
 struct Palette {
     std::uint32_t background = 0x242628;
@@ -23,4 +29,5 @@ struct Palette {
 
 std::expected<std::vector<MenuItem>, std::string> readMenu(const std::filesystem::path& path);
 std::expected<std::vector<MenuItem>, std::string> readSubmenu(const char* json);
+std::expected<MenuStatus, std::string> readMenuStatus(const char* json);
 std::expected<Palette, std::string> readPalette(const std::filesystem::path& path);

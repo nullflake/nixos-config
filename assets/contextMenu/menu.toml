@@ -1,3 +1,24 @@
 [[items]]
+label = "Network"
+
+    [[items.submenu]]
+    label = "Proton VPN"
+    submenu = [
+        { label = "Connect to Switzerland", command = ["context-menu-actions", "vpn", "connect", "CH"] },
+        { label = "Connect to Netherlands", command = ["context-menu-actions", "vpn", "connect", "NL"] },
+        { label = "Connect by Country Code…", country_code = ["context-menu-actions", "vpn", "connect"] },
+        { label = "Disconnect", command = ["context-menu-actions", "vpn", "disconnect"] },
+        { label = "Show Status", command = ["context-menu-actions", "vpn", "status"] },
+    ]
+
+    [[items.submenu]]
+    label = "Zapret"
+    submenu = [
+        { label = "Start Zapret", command = ["context-menu-actions", "zapret", "start"] },
+        { label = "Stop Zapret", command = ["context-menu-actions", "zapret", "stop"] },
+        { label = "Show Status", command = ["context-menu-actions", "zapret", "status"] },
+    ]
+
+[[items]]
 label = "Settings"
 command = ["noctalia", "msg", "settings-open"]

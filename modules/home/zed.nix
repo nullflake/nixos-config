@@ -7,7 +7,6 @@
 let
   pythonEnvironment = pkgs.python3.withPackages (python: [
     python.dbus-fast
-    python.pygobject3
     python.wcwidth
   ]);
   hostConfig =

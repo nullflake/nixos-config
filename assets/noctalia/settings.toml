@@ -259,8 +259,8 @@ source = "custom"
     output_path = "$XDG_CONFIG_HOME/zed/themes/noctalia.json"
 
     [theme.templates.user.contextMenu]
-    input_path = "templates/contextMenu.css.in"
-    output_path = "$XDG_CONFIG_HOME/contextMenu/noctalia.css"
+    input_path = "templates/contextMenu.toml.in"
+    output_path = "$XDG_CONFIG_HOME/contextMenu/colors.toml"
 
 [wallpaper]
 directory = "~/Pictures/Wallpapers"

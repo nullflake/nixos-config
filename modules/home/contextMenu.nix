@@ -1,36 +1,45 @@
 {
   config,
   flakeDir,
+  lib,
   pkgs,
   ...
 }:
 let
-  python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
-  launcher = pkgs.writeScript "context-menu" (
-    "#!${python}/bin/python3\n" + builtins.readFile ../../scripts/services/contextMenu.py
+  build = import ../../lib/contextMenuBuild.nix { inherit pkgs; };
+  contextMenu = pkgs.stdenv.mkDerivation (
+    build
+    // {
+      pname = "context-menu";
+      version = "2";
+      src = lib.cleanSourceWith {
+        src = ../../scripts/services/contextMenu;
+        filter = path: _: baseNameOf path != "build";
+      };
+      strictDeps = true;
+      enableParallelBuilding = true;
+      installPhase = ''
+        runHook preInstall
+        install -Dm755 build/context-menu "$out/bin/context-menu"
+        runHook postInstall
+      '';
+    }
   );
-  contextMenu = pkgs.stdenvNoCC.mkDerivation {
-    pname = "context-menu";
-    version = "1";
-    dontUnpack = true;
-    strictDeps = true;
-    nativeBuildInputs = [
-      pkgs.gobject-introspection
-      pkgs.wrapGAppsHook3
+  contextMenuActions = pkgs.writeShellApplication {
+    name = "context-menu-actions";
+    runtimeInputs = [
+      pkgs.libnotify
+      pkgs.proton-vpn-cli
+      (lib.getBin pkgs.util-linux)
     ];
-    buildInputs = [
-      pkgs.gtk3
-      pkgs.gtk-layer-shell
-    ];
-    installPhase = ''
-      runHook preInstall
-      install -Dm755 ${launcher} "$out/bin/context-menu"
-      runHook postInstall
-    '';
+    text = builtins.readFile ../../scripts/services/contextMenuActions.sh;
   };
 in
 {
-  home.packages = [ contextMenu ];
+  home.packages = [
+    contextMenu
+    contextMenuActions
+  ];
   xdg.configFile."contextMenu/menu.toml".source =
     config.lib.file.mkOutOfStoreSymlink "${flakeDir}/assets/contextMenu/menu.toml";
 }

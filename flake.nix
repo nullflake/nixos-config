@@ -111,6 +111,22 @@
     {
       nixosConfigurations = lib.mapAttrs mkHost hosts;
 
+      devShells = lib.genAttrs systems (
+        system:
+        let
+          pkgs = inputs.nixpkgs.legacyPackages.${system};
+          build = import ./lib/contextMenuBuild.nix { inherit pkgs; };
+        in
+        {
+          contextMenu = pkgs.mkShell (
+            build
+            // {
+              nativeBuildInputs = build.nativeBuildInputs ++ [ pkgs.llvmPackages_23.clang-tools ];
+            }
+          );
+        }
+      );
+
       # Run 'nix fmt' to format all Nix files in the repo.
       formatter = lib.genAttrs systems (system: inputs.nixpkgs.legacyPackages.${system}.nixfmt-tree);
     };

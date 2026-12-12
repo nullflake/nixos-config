@@ -25,9 +25,11 @@ in
 
     extensions = [
       "emmet"
+      "git-firefly"
       "just"
       "lua"
       "luau"
+      "make"
       "nix"
       "toml"
     ];

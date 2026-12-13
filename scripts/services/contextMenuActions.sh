@@ -51,7 +51,7 @@ changeVpn() (
 networkStatus() {
   local connection="Unavailable" proton="Unavailable" zapret="Unavailable"
   local connections units type state device name
-  local wired=false wireless=false other=false vpnActive=false
+  local wired=false wireless=false other=false vpnActive=false protonConnected=false
   if connections=$(LC_ALL=C timeout 1s nmcli --terse --escape no --fields TYPE,STATE,DEVICE,NAME connection show --active 2>/dev/null); then
     connection="Disconnected"
     proton="Disconnected"
@@ -61,7 +61,7 @@ networkStatus() {
           if [[ "$state" != deactivated ]]; then vpnActive=true; fi
           if [[ "$device" == proton0 || "$name" == 'ProtonVPN '* ]]; then
             case "$state" in
-              activated) proton="Connected" ;;
+              activated) proton="Connected"; protonConnected=true ;;
               activating) if [[ "$proton" != Connected ]]; then proton="Connecting…"; fi ;;
               deactivating) if [[ "$proton" == Disconnected ]]; then proton="Disconnecting…"; fi ;;
               unknown) if [[ "$proton" == Disconnected ]]; then proton="Unavailable"; fi ;;
@@ -150,7 +150,8 @@ networkStatus() {
   fi
 
   # Every value is a fixed label selected above, never command output.
-  printf '{"connection":"%s","proton":"%s","zapret":"%s"}\n' "$connection" "$proton" "$zapret"
+  printf '{"connection":"%s","proton":"%s","zapret":"%s","proton_connected":"%s"}\n' \
+    "$connection" "$proton" "$zapret" "$protonConnected"
 }
 
 findSpeedTestServers() {

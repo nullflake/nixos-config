@@ -64,7 +64,7 @@
 
 # shell
 "Mod+Space"  = "spawn noctalia msg panel-toggle launcher"
-"Mod+Escape" = "spawn noctalia msg settings-toggle"
+"Mod+Escape" = { action = "spawn context-menu --popup", repeat = false }
 "Mod+N"      = "spawn noctalia msg panel-toggle noctalia/notes:panel"
 "Alt+Tab"    = "spawn noctalia msg window-switcher hold"
 "F10"        = "spawn noctalia msg theme-mode-toggle"

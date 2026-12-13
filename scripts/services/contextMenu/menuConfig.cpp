@@ -90,6 +90,17 @@ std::vector<MenuItem> tomlItems(const toml::array* entries, bool hasStatusSource
             const auto values = (*fields)[action->name].as_array();
             if (item.kind != MenuItem::Kind::submenu) item.arguments = tomlArguments(values);
         }
+        if (fields->contains("visible_when")) {
+            const auto* condition = (*fields)["visible_when"].as_table();
+            const auto key = condition ? (*condition)["key"].value<std::string>() : std::nullopt;
+            const auto value = condition ? (*condition)["value"].value<std::string>() : std::nullopt;
+            if (!hasStatusSource || item.kind != MenuItem::Kind::command || !key || key->empty()
+                || key->find('\0') != std::string::npos || !value || value->empty()
+                || value->find_first_of("\0\r\n", 0, 3) != std::string::npos) {
+                throw std::runtime_error("visible_when requires a command, an enclosing status_source, and nonempty key and value strings");
+            }
+            item.visibleWhen.emplace(*key, *value);
+        }
         if (const auto source = (*fields)["status_source"]) {
             if (item.kind != MenuItem::Kind::submenu) throw std::runtime_error("status_source requires a submenu");
             item.statusSource = tomlArguments(source.as_array());
@@ -179,7 +190,11 @@ std::expected<MenuStatus, std::string> readMenuStatus(const char* json) {
 std::expected<Palette, std::string> readPalette(const std::filesystem::path& path) {
     try {
         const auto values = toml::parse_file(path.string());
-        return Palette{color(values, "background"), color(values, "foreground"), color(values, "highlight")};
+        Palette palette{color(values, "background"), color(values, "foreground"), color(values, "highlight")};
+        if (values.contains("accent")) palette.accent = color(values, "accent");
+        if (values.contains("selection_background")) palette.selectionBackground = color(values, "selection_background");
+        if (values.contains("selection_foreground")) palette.selectionForeground = color(values, "selection_foreground");
+        return palette;
     } catch (const std::exception& error) {
         return std::unexpected(error.what());
     }

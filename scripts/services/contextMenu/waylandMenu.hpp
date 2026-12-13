@@ -15,6 +15,7 @@ public:
 
     bool prepare(bool waitForOutputs);
     bool start(GApplication* application);
+    void openKeyboard();
     bool failed() const;
 
 private:

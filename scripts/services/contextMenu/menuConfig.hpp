@@ -3,8 +3,10 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 struct MenuItem {
@@ -16,6 +18,7 @@ struct MenuItem {
     std::vector<MenuItem> children;
     std::vector<std::string> statusSource;
     std::string statusKey;
+    std::optional<std::pair<std::string, std::string>> visibleWhen;
     bool keepParentOpen = false;
 };
 
@@ -25,6 +28,9 @@ struct Palette {
     std::uint32_t background = 0x242628;
     std::uint32_t foreground = 0xf5f5f5;
     std::uint32_t highlight = 0x44484c;
+    std::uint32_t accent = 0x9dcfcf;
+    std::uint32_t selectionBackground = 0xa6b7d4;
+    std::uint32_t selectionForeground = 0x202a39;
 };
 
 std::expected<std::vector<MenuItem>, std::string> readMenu(const std::filesystem::path& path);

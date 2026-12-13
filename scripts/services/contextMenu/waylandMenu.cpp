@@ -25,15 +25,18 @@
 #include <xkbcommon/xkbcommon.h>
 
 namespace {
-constexpr int rowHeight = 30;
-constexpr int padding = 5;
-constexpr int inset = 12;
+constexpr int rowHeight = 36;
+constexpr int padding = 8;
+constexpr int inset = 14;
 constexpr int fontSize = 14;
 constexpr int scaleUnits = 120;
-constexpr int defaultWidth = 150;
-constexpr int statusColumnWidth = 105;
-constexpr int statusGap = 8;
-constexpr char countryCodeHint[] = "Country code · e.g. DE";
+constexpr int mainMenuWidth = 184;
+constexpr int sideMenuWidth = 352;
+constexpr int headingHeight = 34;
+constexpr int countryInputHeight = 36;
+constexpr int countryInputTop = padding + headingHeight;
+constexpr int maxRows = 14;
+constexpr int countryRunWidth = 76;
 
 struct Pixels {
     wl_buffer* buffer = nullptr;
@@ -84,18 +87,141 @@ void color(cairo_t* paint, std::uint32_t rgb, double alpha = 1) {
                           (rgb & 255) / 255.0, alpha);
 }
 
-MenuItem placeholder(const char* label) {
-    MenuItem item;
-    item.label = label;
-    return item;
+void roundedRectangle(cairo_t* paint, double x, double y, double width, double height, double radius) {
+    radius = std::clamp(radius, 0.0, std::max(0.0, std::min(width, height) / 2));
+    const double right = x + width;
+    const double bottom = y + height;
+    cairo_new_sub_path(paint);
+    cairo_arc(paint, right - radius, y + radius, radius, -G_PI / 2, 0);
+    cairo_arc(paint, right - radius, bottom - radius, radius, 0, G_PI / 2);
+    cairo_arc(paint, x + radius, bottom - radius, radius, G_PI / 2, G_PI);
+    cairo_arc(paint, x + radius, y + radius, radius, G_PI, 1.5 * G_PI);
+    cairo_close_path(paint);
 }
 
-bool branches(const MenuItem& item) {
-    return item.kind == MenuItem::Kind::submenu || item.kind == MenuItem::Kind::source;
+struct StatusProvider {
+    std::vector<std::string> arguments;
+    std::optional<MenuStatus> values;
+    bool pending = false;
+};
+
+struct ActionRow {
+    MenuItem item;
+    std::size_t group;
+    std::optional<std::size_t> provider;
+    bool sectionHeading = false;
+
+    bool visible(const std::optional<MenuStatus>& values) const {
+        const auto& [key, expected] = *item.visibleWhen;
+        if (!values) return false;
+        const auto actual = values->find(key);
+        return actual != values->end() && actual->second == expected;
+    }
+};
+
+struct MenuPage {
+    std::uint64_t id;
+    std::string title;
+    bool selectInitially;
+    std::string message = "No actions available";
+    std::vector<ActionRow> actions;
+    std::vector<StatusProvider> providers;
+    std::vector<std::size_t> results;
+    std::vector<std::size_t> conditionalRows;
+    std::size_t filter = 0;
+    std::size_t first = 0;
+    std::optional<std::size_t> selected;
+
+    MenuPage(std::uint64_t pageId, bool withKeyboard, std::string name = {})
+        : id(pageId), title(std::move(name)), selectInitially(withKeyboard) {}
+
+    void collect(const MenuItem& item, std::size_t group, std::optional<std::size_t> provider, bool section) {
+        if (item.kind != MenuItem::Kind::submenu) {
+            actions.push_back({item, group, provider});
+            return;
+        }
+        if (!item.statusSource.empty()) {
+            provider = providers.size();
+            providers.push_back(StatusProvider{item.statusSource, std::nullopt, false});
+        }
+        if (section && !item.children.empty()) {
+            MenuItem heading;
+            heading.label = item.label;
+            actions.push_back({std::move(heading), group, std::nullopt, true});
+        }
+        for (const auto& child : item.children) collect(child, group, provider, true);
+    }
+
+    void load(const std::vector<MenuItem>& entries) {
+        std::size_t nextGroup = 1;
+        for (const auto& item : entries) {
+            std::size_t group = 0;
+            if (title.empty() && item.kind == MenuItem::Kind::submenu) {
+                group = nextGroup++;
+                MenuItem category;
+                category.kind = MenuItem::Kind::submenu;
+                category.label = item.label;
+                actions.push_back({std::move(category), group, std::nullopt});
+            }
+            collect(item, group, std::nullopt, !title.empty());
+        }
+        message = "No actions available";
+        filterActions(selectInitially);
+    }
+
+    void filterActions(bool selectFirst = false) {
+        const auto previous = selected ? std::optional{results[*selected]} : std::nullopt;
+        results.clear();
+        conditionalRows.clear();
+        selected.reset();
+        first = 0;
+        for (std::size_t index = 0; index < actions.size(); ++index) {
+            const auto& row = actions[index];
+            const bool category = row.item.kind == MenuItem::Kind::submenu;
+            if (category ? filter != 0 : row.group != filter) continue;
+            if (row.item.visibleWhen) {
+                conditionalRows.push_back(index);
+                if (!row.visible(providers[*row.provider].values)) continue;
+            }
+            results.push_back(index);
+        }
+        if (!previous && !selectFirst) return;
+        for (std::size_t row = 0; row < results.size(); ++row) {
+            const auto index = results[row];
+            if (actions[index].item.kind != MenuItem::Kind::disabled && (!selected || previous == index)) selected = row;
+        }
+    }
+};
+
+void drawText(cairo_t* paint, PangoLayout* layout, const std::string& text, double x, double y,
+              int width, int height, PangoAlignment alignment = PANGO_ALIGN_LEFT) {
+    pango_layout_set_alignment(layout, alignment);
+    pango_layout_set_width(layout, std::max(1, width) * PANGO_SCALE);
+    pango_layout_set_text(layout, text.c_str(), -1);
+    PangoRectangle logical;
+    pango_layout_get_extents(layout, nullptr, &logical);
+    const auto baseline = pango_layout_get_baseline(layout) / double(PANGO_SCALE);
+    y += (height - logical.height / double(PANGO_SCALE)) / 2 - logical.y / double(PANGO_SCALE) + baseline;
+    cairo_user_to_device(paint, &x, &y);
+    x = std::round(x);
+    y = std::round(y);
+    cairo_device_to_user(paint, &x, &y);
+    cairo_move_to(paint, x, y - baseline);
+    pango_cairo_show_layout(paint, layout);
 }
+
 } // namespace
 
 struct WaylandMenu::State {
+    struct PointerTarget {
+        enum class Kind { action, back, run };
+
+        Kind kind;
+        std::size_t index = 0;
+
+        bool operator==(const PointerTarget&) const = default;
+    };
+
     struct Output {
         State& owner;
         std::uint32_t name;
@@ -114,37 +240,40 @@ struct WaylandMenu::State {
     struct Popup {
         State& owner;
         Output& output;
-        std::vector<MenuItem> items;
-        std::vector<std::string> statusSource;
-        // Descendants share their nearest status provider and close before it.
-        Popup* statusOwner = nullptr;
-        std::optional<MenuStatus> status;
+        Popup* parent = nullptr;
+        std::vector<MenuPage> pages;
+        std::uint64_t nextPage = 1;
         guint statusTimer = 0;
-        bool statusPending = false;
         wl_surface* surface = nullptr;
         xdg_surface* shellSurface = nullptr;
         xdg_popup* popup = nullptr;
         wp_viewport* viewport = nullptr;
         wp_fractional_scale_v1* fractional = nullptr;
-        std::optional<std::size_t> selected;
-        std::optional<std::size_t> editing;
+        std::optional<std::size_t> hovered;
+        std::optional<PointerTarget> pressedTarget;
+        bool editingCountry = false;
         std::string countryCode;
-        std::size_t first = 0;
         int width = 0;
         int height = 0;
+        int requestedHeight = 0;
         int anchorX = 0;
         int anchorY = 0;
-        int anchorWidth = 1;
-        int anchorHeight = 1;
-        bool child = false;
         bool opensLeft = false;
         bool configured = false;
         std::uint32_t scale = 0;
 
-        Popup(State& state, Output& monitor, std::vector<MenuItem> entries)
-            : owner(state), output(monitor), items(std::move(entries)) {}
+        Popup(State& state, Output& monitor, const std::vector<MenuItem>& entries, bool withKeyboard, std::size_t category = 0)
+            : owner(state), output(monitor) {
+            pages.emplace_back(nextPage++, withKeyboard);
+            page().filter = category;
+            page().load(entries);
+        }
         ~Popup();
-        int rowLimit() const;
+        MenuPage& page() { return pages.back(); }
+        const MenuPage& page() const { return pages.back(); }
+        bool hasBackHeader() const;
+        int listTop() const;
+        int contentHeight() const;
         std::size_t visibleRows() const;
     };
 
@@ -157,6 +286,8 @@ struct WaylandMenu::State {
 
     struct PopupQuery {
         std::weak_ptr<Popup> popup;
+        std::uint64_t pageId = 0;
+        std::optional<std::size_t> provider;
         GSubprocess* process = nullptr;
         GCancellable* cancellation = nullptr;
         guint timeout = 0;
@@ -175,7 +306,11 @@ struct WaylandMenu::State {
     std::optional<std::filesystem::file_time_type> paletteModified;
     GApplication* app = nullptr;
     GSource* source = nullptr;
-    guint hoverTimer = 0;
+    guint repeatTimer = 0;
+    std::optional<std::uint32_t> repeatingKey;
+    xkb_keysym_t repeatSymbol = XKB_KEY_NoSymbol;
+    int repeatRate = 0;
+    int repeatDelay = 0;
     wl_registry* registry = nullptr;
     wl_compositor* compositor = nullptr;
     wl_shm* shm = nullptr;
@@ -198,7 +333,9 @@ struct WaylandMenu::State {
     std::list<std::unique_ptr<Pixels>> buffers;
     std::unique_ptr<Pixels> transparent;
     std::vector<std::unique_ptr<Output>> outputs;
-    std::vector<std::shared_ptr<Popup>> popups;
+    std::unique_ptr<Output> keyboardOutput;
+    std::shared_ptr<Popup> activePopup;
+    std::shared_ptr<Popup> mainPopup;
     bool prepared = false;
     bool broken = false;
 
@@ -216,30 +353,38 @@ struct WaylandMenu::State {
     void refreshPalette();
     void createRoot(Output& output);
     void rootConfigured(Output& output, std::uint32_t serial, int width, int height);
-    int menuWidth(const Popup& popup) const;
     void render(Popup& popup);
     void useBuffer(wl_surface* surface, std::unique_ptr<Pixels> pixels);
-    xdg_positioner* positioner(const Popup& popup);
+    xdg_positioner* positioner(const Popup& popup, int height);
+    void fitPopup(Popup& popup);
     void openRoot(Output& output, std::uint32_t serial);
-    void openChild(std::size_t depth, std::size_t index);
-    void closeFrom(std::size_t depth);
+    void openKeyboard();
+    void closePopup();
+    void closeSidePopup();
     void setRootInteractive(Output& output, bool active);
-    void showPopup(const std::shared_ptr<Popup>& popup, Popup* parent, std::uint32_t serial);
-    void replaceItems(Popup& popup, std::vector<MenuItem> entries);
-    void updateStatus(Popup& popup, MenuStatus status);
-    void queryPopup(const std::shared_ptr<Popup>& popup, const std::vector<std::string>& arguments);
-    std::size_t depthOf(const Popup& popup) const;
-    std::optional<std::size_t> popupUnderPointer() const;
+    void showPopup(const std::shared_ptr<Popup>& popup, std::uint32_t serial);
+    void queryPopup(const std::shared_ptr<Popup>& popup, const std::vector<std::string>& arguments,
+                    std::optional<std::size_t> provider = std::nullopt);
+    void refreshStatus();
+    void updateStatus(Popup& popup, MenuPage& page, std::size_t providerIndex, MenuStatus values);
+    void showCategory(Popup& popup, std::size_t category, bool withKeyboard);
+    void revealSelection(Popup& popup);
+    void goBack(Popup& popup);
+    Popup* popupUnderPointer() const;
     std::optional<std::size_t> itemUnderPointer(const Popup& popup) const;
+    std::optional<PointerTarget> targetUnderPointer(const Popup& popup) const;
     void hover();
-    void cancelHover();
     void scroll(Popup& popup, int direction);
     void button(std::uint32_t serial, std::uint32_t button, bool pressed);
-    void select(std::size_t depth, std::size_t index);
-    void launch(std::vector<std::string> arguments, std::size_t closeDepth);
+    void select(Popup& popup, std::size_t index, bool withKeyboard);
+    void launch(std::vector<std::string> arguments, bool keepOpen);
+    void submitCountry(Popup& popup);
     void editCountryCode(Popup& popup, xkb_keysym_t symbol);
     void navigate(Popup& popup, int direction, bool boundary = false);
     void key(xkb_keysym_t symbol);
+    bool canRepeatKey() const;
+    void startKeyRepeat(std::uint32_t keycode, xkb_keysym_t symbol);
+    void stopKeyRepeat();
     void updateSeat(std::uint32_t capabilities);
     void bind(wl_registry* registry, std::uint32_t name, std::string_view interface, std::uint32_t version);
     void removeOutput(std::uint32_t name);
@@ -267,23 +412,37 @@ WaylandMenu::State::Popup::~Popup() {
     if (surface) wl_surface_destroy(surface);
 }
 
-int WaylandMenu::State::Popup::rowLimit() const {
-    return std::max(1, (output.height - 2 * padding) / rowHeight);
+bool WaylandMenu::State::Popup::hasBackHeader() const {
+    return editingCountry || !page().title.empty();
+}
+
+int WaylandMenu::State::Popup::listTop() const {
+    if (editingCountry) return countryInputTop + countryInputHeight + padding;
+    return padding + (hasBackHeader() ? headingHeight : 0);
+}
+
+int WaylandMenu::State::Popup::contentHeight() const {
+    const auto rows = editingCountry ? 1 : std::clamp(static_cast<int>(page().results.size()), 1, maxRows);
+    return std::min(listTop() + rows * rowHeight + padding, output.height);
 }
 
 std::size_t WaylandMenu::State::Popup::visibleRows() const {
-    return std::min(items.size(), static_cast<std::size_t>(std::max(1, (height - 2 * padding) / rowHeight)));
+    if (editingCountry) return 0;
+    return std::min(page().results.size(),
+                    static_cast<std::size_t>(std::max(0, (height - listTop() - padding) / rowHeight)));
 }
 
 WaylandMenu::State::~State() {
+    stopKeyRepeat();
     if (source) {
         auto* eventSource = reinterpret_cast<Source*>(source);
         if (eventSource->reading) wl_display_cancel_read(display);
         g_source_destroy(source);
         g_source_unref(source);
     }
-    cancelHover();
-    while (!popups.empty()) popups.pop_back();
+    activePopup.reset();
+    mainPopup.reset();
+    keyboardOutput.reset();
     outputs.clear();
     buffers.clear();
     transparent.reset();
@@ -467,8 +626,9 @@ void WaylandMenu::State::bind(wl_registry* reg, std::uint32_t name, std::string_
             .scale = [](void* data, wl_output*, int scale) {
                 auto& output = *static_cast<Output*>(data);
                 output.scale = std::max(1, scale);
-                for (auto& popup : output.owner.popups) {
-                    if (&popup->output == &output && popup->scale == 0) output.owner.render(*popup);
+                const auto& owner = output.owner;
+                for (const auto& popup : {owner.activePopup, owner.mainPopup}) {
+                    if (popup && &popup->output == &output && popup->scale == 0) output.owner.render(*popup);
                 }
             },
             .name = nullptr,
@@ -483,15 +643,17 @@ void WaylandMenu::State::bind(wl_registry* reg, std::uint32_t name, std::string_
 void WaylandMenu::State::removeOutput(std::uint32_t name) {
     const auto removed = std::ranges::find_if(outputs, [name](const auto& output) { return output->name == name; });
     if (removed == outputs.end()) return;
-    if (!popups.empty() && &popups.front()->output == removed->get()) closeFrom(0);
+    if (activePopup && &activePopup->output == removed->get()) closePopup();
     if (pointerSurface == (*removed)->surface) pointerSurface = nullptr;
     outputs.erase(removed);
 }
 
 void WaylandMenu::State::createRoot(Output& output) {
+    const bool keyboardPopup = &output == keyboardOutput.get();
     output.surface = wl_compositor_create_surface(compositor);
     output.layer = zwlr_layer_shell_v1_get_layer_surface(
-        layerShell, output.surface, output.handle, ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, "context-menu");
+        layerShell, output.surface, output.handle,
+        keyboardPopup ? ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY : ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, "context-menu");
     if (transparent) output.viewport = wp_viewporter_get_viewport(viewporter, output.surface);
 
     static const zwlr_layer_surface_v1_listener listener{
@@ -501,7 +663,13 @@ void WaylandMenu::State::createRoot(Output& output) {
         },
         .closed = [](void* data, zwlr_layer_surface_v1*) {
             auto& output = *static_cast<Output*>(data);
-            output.owner.removeOutput(output.name);
+            auto& self = output.owner;
+            if (&output == self.keyboardOutput.get()) {
+                if (self.activePopup) self.closePopup();
+                else self.keyboardOutput.reset();
+            } else {
+                self.removeOutput(output.name);
+            }
         },
     };
     zwlr_layer_surface_v1_add_listener(output.layer, &listener, &output);
@@ -509,6 +677,9 @@ void WaylandMenu::State::createRoot(Output& output) {
         | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
     zwlr_layer_surface_v1_set_size(output.layer, 0, 0);
     zwlr_layer_surface_v1_set_exclusive_zone(output.layer, -1);
+    if (keyboardPopup) {
+        zwlr_layer_surface_v1_set_keyboard_interactivity(output.layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
+    }
     if (!source) {
         auto* emptyRegion = wl_compositor_create_region(compositor);
         wl_surface_set_input_region(output.surface, emptyRegion);
@@ -525,7 +696,11 @@ void WaylandMenu::State::rootConfigured(Output& output, std::uint32_t serial, in
         wl_surface_commit(output.surface);
         return;
     }
-    if (!popups.empty() && &popups.front()->output == &output) closeFrom(0);
+    const bool keyboardPopup = &output == keyboardOutput.get();
+    if (activePopup && &activePopup->output == &output) {
+        closePopup();
+        if (keyboardPopup) return;
+    }
     output.width = width;
     output.height = height;
     if (output.viewport) {
@@ -539,6 +714,12 @@ void WaylandMenu::State::rootConfigured(Output& output, std::uint32_t serial, in
     } else {
         std::cerr << "Cannot allocate the desktop surface buffer\n";
         if (!source) broken = true;
+        if (keyboardPopup) keyboardOutput.reset();
+        return;
+    }
+    if (keyboardPopup) {
+        auto popup = std::make_shared<Popup>(*this, output, items, true);
+        showPopup(popup, 0);
     }
 }
 
@@ -567,33 +748,6 @@ void WaylandMenu::State::refreshPalette() {
     }
 }
 
-int WaylandMenu::State::menuWidth(const Popup& popup) const {
-    auto* context = pango_font_map_create_context(pango_cairo_font_map_get_default());
-    auto* layout = pango_layout_new(context);
-    pango_layout_set_font_description(layout, font);
-    pango_layout_set_single_paragraph_mode(layout, true);
-
-    int width = defaultWidth;
-    for (const auto& item : popup.items) {
-        pango_layout_set_text(layout, item.label.c_str(), -1);
-        int textWidth;
-        pango_layout_get_pixel_size(layout, &textWidth, nullptr);
-        if (item.kind == MenuItem::Kind::countryCode) {
-            pango_layout_set_text(layout, countryCodeHint, -1);
-            int hintWidth;
-            pango_layout_get_pixel_size(layout, &hintWidth, nullptr);
-            // Keep room for glyph rounding when the hint is rendered at fractional scale.
-            textWidth = std::max(textWidth, hintWidth + 2 * padding);
-        }
-        // Reserve space only on rows with status and keep it stable during updates.
-        const int statusSpace = item.statusKey.empty() ? 0 : statusColumnWidth + statusGap;
-        width = std::max(width, textWidth + 2 * inset + statusSpace + (branches(item) ? 18 : 0));
-    }
-    g_object_unref(layout);
-    g_object_unref(context);
-    return std::min(width, popup.output.width);
-}
-
 void WaylandMenu::State::render(Popup& popup) {
     if (!popup.configured || popup.width <= 0 || popup.height <= 0) return;
     const double scale = popup.scale ? popup.scale / double(scaleUnits) : popup.output.scale;
@@ -608,15 +762,7 @@ void WaylandMenu::State::render(Popup& popup) {
                                                        width, height, pixels->stride);
     auto* paint = cairo_create(canvas);
     cairo_scale(paint, width / double(popup.width), height / double(popup.height));
-    constexpr double radius = 7;
-    const double right = popup.width - 0.5;
-    const double bottom = popup.height - 0.5;
-    cairo_new_sub_path(paint);
-    cairo_arc(paint, right - radius, 0.5 + radius, radius, -G_PI / 2, 0);
-    cairo_arc(paint, right - radius, bottom - radius, radius, 0, G_PI / 2);
-    cairo_arc(paint, 0.5 + radius, bottom - radius, radius, G_PI / 2, G_PI);
-    cairo_arc(paint, 0.5 + radius, 0.5 + radius, radius, G_PI, 1.5 * G_PI);
-    cairo_close_path(paint);
+    roundedRectangle(paint, 0.5, 0.5, popup.width - 1, popup.height - 1, 14);
     color(paint, palette.background);
     cairo_fill_preserve(paint);
     color(paint, palette.foreground, 0.18);
@@ -628,72 +774,106 @@ void WaylandMenu::State::render(Popup& popup) {
     pango_layout_set_single_paragraph_mode(layout, true);
     pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
 
-    for (std::size_t row = 0; row < popup.visibleRows() && row + popup.first < popup.items.size(); ++row) {
-        const auto index = row + popup.first;
-        const auto& item = popup.items[index];
-        const int y = padding + static_cast<int>(row) * rowHeight;
-        const bool editing = popup.editing == index;
-        if (popup.selected == index) {
-            color(paint, palette.highlight);
-            cairo_rectangle(paint, padding, y, popup.width - 2 * padding, rowHeight);
-            cairo_fill(paint);
-        }
-        if (editing) {
-            color(paint, palette.foreground, 0.55);
-            cairo_set_line_width(paint, 1);
-            cairo_rectangle(paint, padding + 0.5, y + 0.5, popup.width - 2 * padding - 1, rowHeight - 1);
+    const auto& page = popup.page();
+    const int listTop = popup.listTop();
+    const bool editing = popup.editingCountry;
+    if (popup.hasBackHeader()) {
+        const auto& heading = editing ? page.actions[page.results[*page.selected]].item.label : page.title;
+        color(paint, palette.accent);
+        drawText(paint, layout, "‹  " + heading, inset, padding, popup.width - 2 * inset, headingHeight);
+    }
+
+    if (editing) {
+        const auto& input = popup.countryCode;
+        const int runX = popup.width - padding - countryRunWidth;
+        color(paint, palette.highlight);
+        roundedRectangle(paint, padding, countryInputTop, runX - 2 * padding, countryInputHeight, 9);
+        cairo_fill(paint);
+        color(paint, palette.foreground, input.empty() ? 0.72 : 1);
+        drawText(paint, layout, input.empty() ? "Country code · e.g. DE" : input,
+                 inset, countryInputTop, runX - 2 * inset, countryInputHeight);
+        if (!input.empty() && !pango_layout_is_ellipsized(layout)) {
+            PangoRectangle caret;
+            pango_layout_get_cursor_pos(layout, static_cast<int>(input.size()), &caret, nullptr);
+            const double x = std::floor(inset + caret.x / double(PANGO_SCALE)) + 0.5;
+            cairo_move_to(paint, x, countryInputTop + 10);
+            cairo_line_to(paint, x, countryInputTop + countryInputHeight - 10);
             cairo_stroke(paint);
         }
 
-        const bool submenu = branches(item);
-        const bool disabled = item.kind == MenuItem::Kind::disabled && item.statusKey.empty();
-        color(paint, palette.foreground, disabled ? 0.5 : 1);
-        const int rowWidth = std::max(2, popup.width - 2 * inset - (submenu ? 18 : 0));
-        const int statusWidth = item.statusKey.empty() ? 0 : std::min(statusColumnWidth, rowWidth * 2 / 3);
-        const int labelWidth = std::max(1, rowWidth - statusWidth - (statusWidth ? statusGap : 0));
-        pango_layout_set_alignment(layout, PANGO_ALIGN_LEFT);
-        pango_layout_set_width(layout, labelWidth * PANGO_SCALE);
-        std::string text;
-        if (editing) {
-            text = popup.countryCode.empty() ? countryCodeHint : "Country code · " + popup.countryCode;
-        }
-        pango_layout_set_text(layout, text.empty() ? item.label.c_str() : text.c_str(), -1);
-        PangoRectangle logical;
-        pango_layout_get_extents(layout, nullptr, &logical);
-        const auto baseline = pango_layout_get_baseline(layout) / double(PANGO_SCALE);
-        double textX = inset;
-        double textY = y + (rowHeight - logical.height / double(PANGO_SCALE)) / 2
-            - logical.y / double(PANGO_SCALE) + baseline;
-        // Snap the baseline in buffer pixels, including on fractional-scale outputs.
-        cairo_user_to_device(paint, &textX, &textY);
-        textX = std::round(textX);
-        textY = std::round(textY);
-        cairo_device_to_user(paint, &textX, &textY);
-        cairo_move_to(paint, textX, textY - baseline);
-        pango_cairo_show_layout(paint, layout);
-        if (statusWidth) {
-            const char* statusText = "Checking…";
-            if (popup.statusOwner && popup.statusOwner->status) {
-                const auto& statuses = *popup.statusOwner->status;
-                const auto status = statuses.find(item.statusKey);
-                statusText = status == statuses.end() ? "Unavailable" : status->second.c_str();
+        const bool ready = input.size() == 2;
+        color(paint, palette.selectionBackground, ready ? 1 : 0.5);
+        roundedRectangle(paint, runX, countryInputTop, countryRunWidth, countryInputHeight, 9);
+        cairo_fill(paint);
+        color(paint, ready ? palette.selectionForeground : palette.foreground, ready ? 1 : 0.55);
+        drawText(paint, layout, "Run", runX, countryInputTop, countryRunWidth, countryInputHeight, PANGO_ALIGN_CENTER);
+    }
+
+    if (!editing && page.results.empty()) {
+        color(paint, palette.foreground, 0.72);
+        drawText(paint, layout, page.message, inset, listTop, popup.width - 2 * inset, rowHeight);
+    }
+    if (!editing) {
+        for (std::size_t row = 0; row < popup.visibleRows(); ++row) {
+            const auto index = row + page.first;
+            const auto& action = page.actions[page.results[index]];
+            const auto& item = action.item;
+            const int y = listTop + static_cast<int>(row) * rowHeight;
+            if (action.sectionHeading) {
+                color(paint, palette.accent, 0.10);
+                roundedRectangle(paint, padding, y + 4, popup.width - 2 * padding, rowHeight - 9, 7);
+                cairo_fill(paint);
+                color(paint, palette.accent);
+                auto* style = pango_attr_list_new();
+                pango_attr_list_insert(style, pango_attr_weight_new(PANGO_WEIGHT_SEMIBOLD));
+                pango_layout_set_attributes(layout, style);
+                pango_attr_list_unref(style);
+                drawText(paint, layout, item.label, inset + 3, y, popup.width - 2 * inset - 3, rowHeight - 1);
+                pango_layout_set_attributes(layout, nullptr);
+                continue;
             }
-            color(paint, palette.foreground, 0.72);
-            pango_layout_set_alignment(layout, PANGO_ALIGN_RIGHT);
-            pango_layout_set_width(layout, statusWidth * PANGO_SCALE);
-            pango_layout_set_text(layout, statusText, -1);
-            cairo_move_to(paint, textX + rowWidth - statusWidth, textY - baseline);
-            pango_cairo_show_layout(paint, layout);
-            color(paint, palette.foreground);
+            const bool selected = page.selected == index;
+            if (popup.hovered == index || selected) {
+                color(paint, selected ? palette.selectionBackground : palette.highlight);
+                roundedRectangle(paint, padding, y, popup.width - 2 * padding, rowHeight - 2, 8);
+                cairo_fill(paint);
+            }
+            std::string detail;
+            int detailWidth = 0;
+            if (action.provider && !item.statusKey.empty()) {
+                const auto& provider = page.providers[*action.provider];
+                detailWidth = std::min(150, popup.width / 3);
+                detail = "Checking…";
+                if (provider.values) {
+                    const auto value = provider.values->find(item.statusKey);
+                    detail = value == provider.values->end() ? "Unavailable" : value->second;
+                }
+            } else if (item.kind == MenuItem::Kind::submenu || item.kind == MenuItem::Kind::source) {
+                detail = "›";
+                detailWidth = inset;
+            }
+            const int labelWidth = popup.width - 2 * inset - detailWidth - (detailWidth ? padding : 0);
+            const auto textColor = selected ? palette.selectionForeground : palette.foreground;
+            color(paint, textColor, item.kind == MenuItem::Kind::disabled ? 0.72 : 1);
+            drawText(paint, layout, item.label, inset, y, labelWidth, rowHeight - 2);
+            if (detailWidth) {
+                color(paint, textColor, selected ? 1 : 0.72);
+                drawText(paint, layout, detail, popup.width - inset - detailWidth, y, detailWidth,
+                         rowHeight - 2, PANGO_ALIGN_RIGHT);
+            }
         }
-        if (submenu) {
-            const double mid = y + rowHeight / 2.0;
-            cairo_move_to(paint, popup.width - 16, mid - 4);
-            cairo_line_to(paint, popup.width - 12, mid);
-            cairo_line_to(paint, popup.width - 16, mid + 4);
-            cairo_set_line_width(paint, 1.5);
-            cairo_stroke(paint);
-        }
+    } else {
+        color(paint, palette.foreground, 0.72);
+        drawText(paint, layout, "Enter a two-letter country code.", inset, listTop,
+                 popup.width - 2 * inset, rowHeight);
+    }
+
+    if (!editing && popup.visibleRows() > 0 && popup.visibleRows() < page.results.size()) {
+        const int trackHeight = popup.visibleRows() * rowHeight;
+        const double unit = trackHeight / static_cast<double>(page.results.size());
+        color(paint, palette.foreground, 0.4);
+        roundedRectangle(paint, popup.width - 5, listTop + page.first * unit, 2, popup.visibleRows() * unit, 1);
+        cairo_fill(paint);
     }
     g_object_unref(layout);
     cairo_destroy(paint);
@@ -708,17 +888,23 @@ void WaylandMenu::State::render(Popup& popup) {
     useBuffer(popup.surface, std::move(pixels));
 }
 
-xdg_positioner* WaylandMenu::State::positioner(const Popup& popup) {
+xdg_positioner* WaylandMenu::State::positioner(const Popup& popup, int height) {
     auto* position = xdg_wm_base_create_positioner(shell);
-    xdg_positioner_set_size(position, popup.width, popup.height);
-    xdg_positioner_set_anchor_rect(position, popup.anchorX, popup.anchorY, popup.anchorWidth, popup.anchorHeight);
-    if (popup.opensLeft) {
-        xdg_positioner_set_anchor(position, XDG_POSITIONER_ANCHOR_TOP_LEFT);
-        xdg_positioner_set_gravity(position, XDG_POSITIONER_GRAVITY_BOTTOM_LEFT);
-    } else {
-        xdg_positioner_set_anchor(position, popup.child ? XDG_POSITIONER_ANCHOR_TOP_RIGHT : XDG_POSITIONER_ANCHOR_BOTTOM_RIGHT);
-        xdg_positioner_set_gravity(position, XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
+    xdg_positioner_set_size(position, popup.width, height);
+    if (popup.parent) {
+        xdg_positioner_set_anchor_rect(position, 0, popup.anchorY, popup.parent->width, rowHeight);
+        xdg_positioner_set_anchor(position, popup.opensLeft ? XDG_POSITIONER_ANCHOR_TOP_LEFT : XDG_POSITIONER_ANCHOR_TOP_RIGHT);
+        xdg_positioner_set_gravity(position, popup.opensLeft ? XDG_POSITIONER_GRAVITY_BOTTOM_LEFT : XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
+        xdg_positioner_set_constraint_adjustment(position, XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_X
+            | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_Y);
+        return position;
     }
+    const bool centered = &popup.output == keyboardOutput.get();
+    const int x = centered ? (popup.output.width - popup.width) / 2 : popup.anchorX;
+    const int y = centered ? (popup.output.height - height) / 2 : popup.anchorY;
+    xdg_positioner_set_anchor_rect(position, x, y, 1, 1);
+    xdg_positioner_set_anchor(position, centered ? XDG_POSITIONER_ANCHOR_TOP_LEFT : XDG_POSITIONER_ANCHOR_BOTTOM_RIGHT);
+    xdg_positioner_set_gravity(position, XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
     xdg_positioner_set_constraint_adjustment(position, XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_X
         | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_Y | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X
         | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_Y);
@@ -743,40 +929,49 @@ void WaylandMenu::State::setRootInteractive(Output& output, bool active) {
 
 void WaylandMenu::State::openRoot(Output& output, std::uint32_t serial) {
     if (output.width <= 0 || output.height <= 0) return;
-    closeFrom(0);
+    closePopup();
     refreshPalette();
-    auto root = std::make_shared<Popup>(*this, output, items);
+    auto root = std::make_shared<Popup>(*this, output, items, false);
     root->anchorX = std::clamp(static_cast<int>(pointerX), 0, output.width - 1);
     root->anchorY = std::clamp(static_cast<int>(pointerY), 0, output.height - 1);
-    showPopup(root, nullptr, serial);
+    showPopup(root, serial);
     setRootInteractive(output, true);
 }
 
-void WaylandMenu::State::showPopup(const std::shared_ptr<Popup>& popup, Popup* parent, std::uint32_t serial) {
-    if (popup->items.empty()) popup->items.push_back(placeholder("No items"));
-    popup->width = menuWidth(*popup);
-    popup->height = std::min(popup->rowLimit(), static_cast<int>(popup->items.size())) * rowHeight + 2 * padding;
+void WaylandMenu::State::openKeyboard() {
+    if (keyboardOutput) return;
+    closePopup();
+    refreshPalette();
+    // A null wl_output lets the compositor choose the active monitor.
+    keyboardOutput = std::make_unique<Output>(*this, 0);
+    createRoot(*keyboardOutput);
+}
+
+void WaylandMenu::State::showPopup(const std::shared_ptr<Popup>& popup, std::uint32_t serial) {
+    popup->width = std::min(popup->parent ? sideMenuWidth : mainMenuWidth, popup->output.width);
+    popup->requestedHeight = popup->height = xdg_wm_base_get_version(shell) >= XDG_POPUP_REPOSITION_SINCE_VERSION
+        ? popup->contentHeight() : std::min(2 * padding + headingHeight + maxRows * rowHeight, popup->output.height);
     popup->surface = wl_compositor_create_surface(compositor);
     popup->shellSurface = xdg_wm_base_get_xdg_surface(shell, popup->surface);
-    auto* geometry = positioner(*popup);
-    popup->popup = xdg_surface_get_popup(popup->shellSurface, parent ? parent->shellSurface : nullptr, geometry);
+    auto* geometry = positioner(*popup, popup->height);
+    popup->popup = xdg_surface_get_popup(popup->shellSurface, popup->parent ? popup->parent->shellSurface : nullptr, geometry);
     xdg_positioner_destroy(geometry);
-    if (!parent) {
+    if (!popup->parent) {
         zwlr_layer_surface_v1_get_popup(popup->output.layer, popup->popup);
-        xdg_popup_grab(popup->popup, seat, serial);
+        if (serial) xdg_popup_grab(popup->popup, seat, serial);
     }
 
     static const xdg_popup_listener popupListener{
         .configure = [](void* data, xdg_popup*, int x, int, int width, int height) {
             auto& popup = *static_cast<Popup*>(data);
-            // Use the direction the compositor chose, including a flip at the screen edge.
-            if (popup.child && x != 0) popup.opensLeft = x < 0;
+            if (popup.parent && x != 0) popup.opensLeft = x < 0;
             popup.width = width;
             popup.height = height;
         },
         .popup_done = [](void* data, xdg_popup*) {
             auto& popup = *static_cast<Popup*>(data);
-            popup.owner.closeFrom(popup.owner.depthOf(popup));
+            if (popup.parent) popup.owner.closeSidePopup();
+            else popup.owner.closePopup();
         },
         .repositioned = [](void*, xdg_popup*, std::uint32_t) {},
     };
@@ -786,7 +981,9 @@ void WaylandMenu::State::showPopup(const std::shared_ptr<Popup>& popup, Popup* p
             xdg_surface_ack_configure(surface, serial);
             xdg_surface_set_window_geometry(surface, 0, 0, popup.width, popup.height);
             popup.configured = true;
+            popup.owner.revealSelection(popup);
             popup.owner.render(popup);
+            popup.owner.refreshStatus();
         },
     };
     xdg_popup_add_listener(popup->popup, &popupListener, popup.get());
@@ -803,119 +1000,117 @@ void WaylandMenu::State::showPopup(const std::shared_ptr<Popup>& popup, Popup* p
         };
         wp_fractional_scale_v1_add_listener(popup->fractional, &scaleListener, popup.get());
     }
-    popups.push_back(popup);
+    activePopup = popup;
     wl_surface_commit(popup->surface);
-}
-
-void WaylandMenu::State::closeFrom(std::size_t depth) {
-    if (depth >= popups.size()) return;
-    cancelHover();
-    auto& output = popups.front()->output;
-    while (popups.size() > depth) {
-        if (pointerSurface == popups.back()->surface) pointerSurface = nullptr;
-        popups.pop_back();
-    }
-    if (depth == 0) setRootInteractive(output, false);
-}
-
-std::size_t WaylandMenu::State::depthOf(const Popup& popup) const {
-    return std::ranges::find_if(popups, [&](const auto& entry) { return entry.get() == &popup; }) - popups.begin();
-}
-
-std::optional<std::size_t> WaylandMenu::State::popupUnderPointer() const {
-    const auto it = std::ranges::find_if(popups, [&](const auto& popup) { return popup->surface == pointerSurface; });
-    if (it == popups.end()) return std::nullopt;
-    return it - popups.begin();
-}
-
-std::optional<std::size_t> WaylandMenu::State::itemUnderPointer(const Popup& popup) const {
-    if (pointerX < 0 || pointerX >= popup.width || pointerY < padding) return std::nullopt;
-    const auto row = static_cast<std::size_t>((pointerY - padding) / rowHeight);
-    if (row >= popup.visibleRows() || popup.first + row >= popup.items.size()) return std::nullopt;
-    const auto index = popup.first + row;
-    if (popup.items[index].kind == MenuItem::Kind::disabled) return std::nullopt;
-    return index;
-}
-
-void WaylandMenu::State::openChild(std::size_t depth, std::size_t index) {
-    auto& parent = *popups[depth];
-    if (parent.selected == index && popups.size() > depth + 1) return;
-    closeFrom(depth + 1);
-    parent.selected = index;
-    const auto& item = parent.items[index];
-    auto child = std::make_shared<Popup>(*this, parent.output, item.children);
-    child->child = true;
-    child->opensLeft = parent.opensLeft;
-    // Both horizontal anchor edges matter when the compositor flips the submenu.
-    child->anchorWidth = parent.width;
-    child->anchorY = padding + static_cast<int>(index - parent.first) * rowHeight;
-    child->anchorHeight = rowHeight;
-    if (item.kind == MenuItem::Kind::source) child->items = {placeholder("Loading…")};
-    child->statusSource = item.statusSource;
-    child->statusOwner = child->statusSource.empty() ? parent.statusOwner : child.get();
-    showPopup(child, &parent, 0);
-    if (item.kind == MenuItem::Kind::source) queryPopup(child, item.arguments);
-    if (!child->statusSource.empty()) {
-        queryPopup(child, child->statusSource);
-        child->statusTimer = g_timeout_add_full(G_PRIORITY_DEFAULT, 1000, [](gpointer data) -> gboolean {
-            if (auto popup = static_cast<std::weak_ptr<Popup>*>(data)->lock()) {
-                popup->owner.queryPopup(popup, popup->statusSource);
-            }
+    if (!popup->parent) {
+        popup->statusTimer = g_timeout_add(1000, [](gpointer data) -> gboolean {
+            static_cast<State*>(data)->refreshStatus();
             return G_SOURCE_CONTINUE;
-        }, new std::weak_ptr<Popup>(child), [](gpointer data) { delete static_cast<std::weak_ptr<Popup>*>(data); });
+        }, this);
     }
 }
 
-void WaylandMenu::State::replaceItems(Popup& popup, std::vector<MenuItem> entries) {
-    if (entries.empty()) entries.push_back(placeholder("No items"));
-    popup.items = std::move(entries);
-    popup.first = 0;
-    popup.selected.reset();
-    const int desiredWidth = menuWidth(popup);
-    const int desiredHeight = std::min(popup.rowLimit(), static_cast<int>(popup.items.size())) * rowHeight + 2 * padding;
-    if ((desiredWidth != popup.width || desiredHeight != popup.height)
-        && xdg_popup_get_version(popup.popup) >= XDG_POPUP_REPOSITION_SINCE_VERSION) {
-        const int previousWidth = std::exchange(popup.width, desiredWidth);
-        const int previousHeight = std::exchange(popup.height, desiredHeight);
-        auto* geometry = positioner(popup);
-        popup.width = previousWidth;
-        popup.height = previousHeight;
-        xdg_popup_reposition(popup.popup, geometry, 1);
-        xdg_positioner_destroy(geometry);
-        wl_surface_commit(popup.surface);
-    }
-    render(popup);
+void WaylandMenu::State::fitPopup(Popup& popup) {
+    if (xdg_popup_get_version(popup.popup) < XDG_POPUP_REPOSITION_SINCE_VERSION) return;
+    const auto desired = popup.contentHeight();
+    if (desired == popup.requestedHeight) return;
+    popup.requestedHeight = desired;
+    auto* geometry = positioner(popup, desired);
+    xdg_popup_reposition(popup.popup, geometry, 1);
+    xdg_positioner_destroy(geometry);
+    wl_surface_commit(popup.surface);
 }
 
-void WaylandMenu::State::updateStatus(Popup& popup, MenuStatus status) {
-    if (popup.status == status) return;
-    popup.status = std::move(status);
-    for (const auto& open : popups) {
-        if (open->statusOwner == &popup && std::ranges::any_of(open->items, [](const auto& item) {
-            return !item.statusKey.empty();
-        })) render(*open);
+void WaylandMenu::State::closePopup() {
+    stopKeyRepeat();
+    if (!activePopup) return;
+    auto& output = activePopup->output;
+    if (popupUnderPointer()) pointerSurface = nullptr;
+    activePopup.reset();
+    mainPopup.reset();
+    if (&output == keyboardOutput.get()) {
+        if (pointerSurface == output.surface) pointerSurface = nullptr;
+        keyboardOutput.reset();
+    } else {
+        setRootInteractive(output, false);
     }
 }
 
-void WaylandMenu::State::queryPopup(const std::shared_ptr<Popup>& popup, const std::vector<std::string>& arguments) {
-    const bool live = !popup->statusSource.empty();
-    if (popup->statusPending) return;
+void WaylandMenu::State::closeSidePopup() {
+    if (!mainPopup) return;
+    stopKeyRepeat();
+    if (pointerSurface == activePopup->surface) pointerSurface = nullptr;
+    activePopup = std::move(mainPopup);
+    render(*activePopup);
+}
+
+void WaylandMenu::State::refreshStatus() {
+    for (const auto& popup : {activePopup, mainPopup}) {
+        if (!popup || !popup->configured || popup->editingCountry) continue;
+        auto& page = popup->page();
+        std::vector<bool> needed(page.providers.size());
+        for (const auto index : page.conditionalRows) needed[*page.actions[index].provider] = true;
+        for (std::size_t offset = 0; offset < popup->visibleRows(); ++offset) {
+            const auto& row = page.actions[page.results[page.first + offset]];
+            if (row.provider && !row.item.statusKey.empty()) needed[*row.provider] = true;
+        }
+        for (std::size_t index = 0; index < needed.size(); ++index) {
+            const auto& provider = page.providers[index];
+            if (needed[index] && !provider.pending) queryPopup(popup, provider.arguments, index);
+        }
+    }
+}
+
+void WaylandMenu::State::updateStatus(Popup& popup, MenuPage& page, std::size_t providerIndex, MenuStatus values) {
+    auto& provider = page.providers[providerIndex];
+    provider.pending = false;
+    if (provider.values == values) return;
+    std::optional<MenuStatus> snapshot(std::move(values));
+    const bool visibilityChanged = std::ranges::any_of(page.conditionalRows, [&](auto index) {
+        const auto& row = page.actions[index];
+        return row.provider == providerIndex && row.visible(provider.values) != row.visible(snapshot);
+    });
+    provider.values = std::move(snapshot);
+    if (visibilityChanged) {
+        const auto first = page.first;
+        const bool current = &page == &popup.page();
+        const bool selectionVisible = current && page.selected && *page.selected >= first
+            && *page.selected < first + popup.visibleRows();
+        page.filterActions();
+        if (current) {
+            page.first = std::min(first, page.results.size() - popup.visibleRows());
+            if (selectionVisible) revealSelection(popup);
+            popup.hovered.reset();
+            popup.pressedTarget.reset();
+            fitPopup(popup);
+        }
+    }
+    if (&page == &popup.page()) render(popup);
+}
+
+void WaylandMenu::State::queryPopup(const std::shared_ptr<Popup>& popup, const std::vector<std::string>& arguments,
+                                   std::optional<std::size_t> provider) {
     auto load = std::make_unique<PopupQuery>();
     load->popup = popup;
+    load->pageId = popup->page().id;
+    load->provider = provider;
     const auto argv = commandArgs(arguments);
     GError* error = nullptr;
     load->process = g_subprocess_newv(argv.data(), G_SUBPROCESS_FLAGS_STDOUT_PIPE, &error);
     if (!load->process) {
         std::cerr << "Cannot query " << arguments.front() << ": " << error->message << '\n';
         g_error_free(error);
-        if (live) updateStatus(*popup, {});
-        else replaceItems(*popup, {placeholder("Menu items unavailable")});
+        if (provider) {
+            updateStatus(*popup, popup->page(), *provider, {});
+        } else {
+            popup->page().message = "Menu items unavailable";
+        }
         return;
     }
-    popup->statusPending = live;
+    if (provider) popup->page().providers[*provider].pending = true;
     load->cancellation = g_cancellable_new();
     // A network snapshot allows one second each for NetworkManager and systemd.
-    load->timeout = g_timeout_add(live ? 2500 : 750, [](gpointer data) -> gboolean {
+    load->timeout = g_timeout_add(provider ? 2500 : 750, [](gpointer data) -> gboolean {
         auto& load = *static_cast<PopupQuery*>(data);
         load.timeout = 0;
         g_subprocess_force_exit(load.process);
@@ -930,19 +1125,25 @@ void WaylandMenu::State::queryPopup(const std::shared_ptr<Popup>& popup, const s
             GError* error = nullptr;
             const bool read = g_subprocess_communicate_utf8_finish(G_SUBPROCESS(object), result, &output, nullptr, &error);
             if (auto popup = load->popup.lock()) {
-                const bool success = read && output && g_subprocess_get_successful(load->process);
-                if (!popup->statusSource.empty()) {
-                    popup->statusPending = false;
-                    auto status = success ? readMenuStatus(output) : std::unexpected(std::string("Status command failed"));
-                    popup->owner.updateStatus(*popup, status ? std::move(*status) : MenuStatus{});
-                } else {
-                    auto entries = success ? readSubmenu(output)
-                        : std::unexpected(error ? std::string(error->message) : "Submenu command failed");
-                    if (entries) {
-                        popup->owner.replaceItems(*popup, std::move(*entries));
+                const auto page = std::ranges::find(popup->pages, load->pageId, &MenuPage::id);
+                if (page != popup->pages.end()) {
+                    const bool success = read && output && g_subprocess_get_successful(load->process);
+                    if (load->provider) {
+                        auto status = success ? readMenuStatus(output) : std::unexpected(std::string("Status command failed"));
+                        popup->owner.updateStatus(*popup, *page, *load->provider, status ? std::move(*status) : MenuStatus{});
                     } else {
-                        std::cerr << "Cannot load submenu: " << entries.error() << '\n';
-                        popup->owner.replaceItems(*popup, {placeholder("Menu items unavailable")});
+                        auto entries = success ? readSubmenu(output)
+                            : std::unexpected(error ? std::string(error->message) : "Menu source failed");
+                        if (entries) {
+                            page->load(*entries);
+                        } else {
+                            std::cerr << "Cannot load menu source: " << entries.error() << '\n';
+                            page->message = "Menu items unavailable";
+                        }
+                        if (&*page == &popup->page()) {
+                            popup->owner.fitPopup(*popup);
+                            popup->owner.render(*popup);
+                        }
                     }
                 }
             }
@@ -951,69 +1152,127 @@ void WaylandMenu::State::queryPopup(const std::shared_ptr<Popup>& popup, const s
         }, pending);
 }
 
-void WaylandMenu::State::cancelHover() {
-    if (hoverTimer) g_source_remove(std::exchange(hoverTimer, 0));
+std::optional<std::size_t> WaylandMenu::State::itemUnderPointer(const Popup& popup) const {
+    if (popup.editingCountry || pointerX < padding || pointerX >= popup.width - padding || pointerY < popup.listTop()) {
+        return std::nullopt;
+    }
+    const auto row = static_cast<std::size_t>((pointerY - popup.listTop()) / rowHeight);
+    if (row >= popup.visibleRows()) return std::nullopt;
+    const auto& page = popup.page();
+    const auto index = page.first + row;
+    if (page.actions[page.results[index]].item.kind == MenuItem::Kind::disabled) return std::nullopt;
+    return index;
+}
+
+std::optional<WaylandMenu::State::PointerTarget> WaylandMenu::State::targetUnderPointer(const Popup& popup) const {
+    using Kind = PointerTarget::Kind;
+    if (const auto item = itemUnderPointer(popup)) return PointerTarget{Kind::action, *item};
+    if (pointerX < padding || pointerX >= popup.width - padding) return std::nullopt;
+    if (popup.hasBackHeader() && pointerY >= padding && pointerY < padding + headingHeight) {
+        return PointerTarget{Kind::back};
+    }
+    if (popup.editingCountry && pointerY >= countryInputTop && pointerY < countryInputTop + countryInputHeight
+        && pointerX >= popup.width - padding - countryRunWidth) {
+        return PointerTarget{Kind::run};
+    }
+    return std::nullopt;
+}
+
+WaylandMenu::State::Popup* WaylandMenu::State::popupUnderPointer() const {
+    if (activePopup && pointerSurface == activePopup->surface) return activePopup.get();
+    if (mainPopup && pointerSurface == mainPopup->surface) return mainPopup.get();
+    return nullptr;
 }
 
 void WaylandMenu::State::hover() {
-    const auto depth = popupUnderPointer();
-    if (!depth) return;
-    auto& popup = *popups[*depth];
-    if (popups.back()->editing) return;
-    const auto item = itemUnderPointer(popup);
-    if (popup.selected != item) {
-        closeFrom(*depth + 1);
-        cancelHover();
-        popup.selected = item;
-        render(popup);
-    }
-    if (item && branches(popup.items[*item]) && popups.size() == *depth + 1 && !hoverTimer) {
-        hoverTimer = g_timeout_add(180, [](gpointer data) -> gboolean {
-            auto& self = *static_cast<State*>(data);
-            self.hoverTimer = 0;
-            if (const auto depth = self.popupUnderPointer()) {
-                if (const auto item = self.itemUnderPointer(*self.popups[*depth])) self.openChild(*depth, *item);
-            }
-            return G_SOURCE_REMOVE;
-        }, this);
-    }
+    auto* popup = popupUnderPointer();
+    if (!popup) return;
+    const auto item = itemUnderPointer(*popup);
+    if (item == popup->hovered) return;
+    popup->hovered = item;
+    render(*popup);
 }
 
 void WaylandMenu::State::scroll(Popup& popup, int direction) {
-    if (popups.back()->editing) return;
-    const auto limit = popup.items.size() - popup.visibleRows();
-    const auto first = direction > 0 ? std::min(limit, popup.first + 1) : (popup.first > 0 ? popup.first - 1 : 0);
-    if (first == popup.first) return;
-    closeFrom(depthOf(popup) + 1);
-    popup.first = first;
-    popup.selected = itemUnderPointer(popup);
+    if (popup.editingCountry || !popup.visibleRows()) return;
+    auto& page = popup.page();
+    const auto limit = page.results.size() - popup.visibleRows();
+    const auto first = direction > 0 ? std::min(limit, page.first + 1) : (page.first > 0 ? page.first - 1 : 0);
+    if (first == page.first) return;
+    if (&popup == mainPopup.get()) closeSidePopup();
+    page.first = first;
+    popup.pressedTarget.reset();
+    popup.hovered = itemUnderPointer(popup);
     render(popup);
+    refreshStatus();
 }
 
-void WaylandMenu::State::select(std::size_t depth, std::size_t index) {
-    auto& popup = *popups[depth];
-    const auto& item = popup.items[index];
-    if (popup.editing == index) return;
-    if (popup.editing) {
-        popup.editing.reset();
+void WaylandMenu::State::showCategory(Popup& popup, std::size_t category, bool withKeyboard) {
+    if (!popup.configured || (mainPopup && activePopup->pages.front().filter == category)) return;
+    closeSidePopup();
+    mainPopup = activePopup;
+    popup.hovered.reset();
+    render(popup);
+
+    auto side = std::make_shared<Popup>(*this, popup.output, items, withKeyboard, category);
+    side->parent = &popup;
+    side->anchorY = popup.listTop() + static_cast<int>(*popup.page().selected - popup.page().first) * rowHeight;
+    showPopup(side, 0);
+}
+
+void WaylandMenu::State::goBack(Popup& popup) {
+    stopKeyRepeat();
+    if (popup.editingCountry) {
+        popup.editingCountry = false;
         popup.countryCode.clear();
-        render(popup);
+    } else if (popup.pages.size() > 1) {
+        popup.pages.pop_back();
+    } else if (popup.parent) {
+        closeSidePopup();
+        return;
+    } else {
+        closePopup();
+        return;
     }
-    if (branches(item)) {
-        openChild(depth, index);
+    revealSelection(popup);
+    popup.hovered.reset();
+    fitPopup(popup);
+    render(popup);
+    refreshStatus();
+}
+
+void WaylandMenu::State::select(Popup& popup, std::size_t index, bool withKeyboard) {
+    auto& page = popup.page();
+    const auto& item = page.actions[page.results[index]].item;
+    if (item.kind == MenuItem::Kind::disabled) return;
+    if (&popup == mainPopup.get() && item.kind != MenuItem::Kind::submenu) closeSidePopup();
+    if (withKeyboard || item.kind != MenuItem::Kind::command) page.selected = index;
+    else page.selected.reset();
+    if (item.kind == MenuItem::Kind::submenu) {
+        showCategory(popup, page.actions[page.results[index]].group, withKeyboard);
+    } else if (item.kind == MenuItem::Kind::source) {
+        const auto arguments = item.arguments;
+        const auto title = item.label;
+        popup.pages.emplace_back(popup.nextPage++, withKeyboard, title);
+        popup.page().message = "Loading…";
+        popup.hovered.reset();
+        queryPopup(activePopup, arguments);
+        fitPopup(popup);
+        render(popup);
     } else if (item.kind == MenuItem::Kind::command) {
-        launch(item.arguments, item.keepParentOpen ? depth : 0);
+        const bool keepOpen = item.keepParentOpen;
+        launch(item.arguments, keepOpen);
     } else if (item.kind == MenuItem::Kind::countryCode) {
-        closeFrom(depth + 1);
-        cancelHover();
-        popup.selected = index;
-        popup.editing = index;
+        popup.editingCountry = true;
+        popup.hovered.reset();
+        fitPopup(popup);
         render(popup);
     }
 }
 
-void WaylandMenu::State::launch(std::vector<std::string> arguments, std::size_t closeDepth) {
-    closeFrom(closeDepth);
+void WaylandMenu::State::launch(std::vector<std::string> arguments, bool keepOpen) {
+    if (keepOpen) render(*activePopup);
+    else closePopup();
     wl_display_flush(display);
     const auto argv = commandArgs(arguments);
     GError* error = nullptr;
@@ -1026,20 +1285,29 @@ void WaylandMenu::State::launch(std::vector<std::string> arguments, std::size_t 
     }
 }
 
+void WaylandMenu::State::submitCountry(Popup& popup) {
+    if (popup.countryCode.size() != 2) return;
+    const auto& page = popup.page();
+    const auto& item = page.actions[page.results[*page.selected]].item;
+    auto arguments = item.arguments;
+    arguments.push_back(std::move(popup.countryCode));
+    popup.countryCode.clear();
+    popup.editingCountry = false;
+    if (item.keepParentOpen) fitPopup(popup);
+    launch(std::move(arguments), item.keepParentOpen);
+}
+
 void WaylandMenu::State::editCountryCode(Popup& popup, xkb_keysym_t symbol) {
     if (symbol == XKB_KEY_Escape) {
-        popup.editing.reset();
-        popup.countryCode.clear();
-    } else if (symbol == XKB_KEY_BackSpace) {
-        if (!popup.countryCode.empty()) popup.countryCode.pop_back();
-    } else if (symbol == XKB_KEY_Return || symbol == XKB_KEY_KP_Enter) {
-        if (popup.countryCode.size() == 2) {
-            const auto& item = popup.items[*popup.editing];
-            auto arguments = item.arguments;
-            arguments.push_back(popup.countryCode);
-            launch(std::move(arguments), item.keepParentOpen ? depthOf(popup) : 0);
-        }
+        goBack(popup);
         return;
+    }
+    if (symbol == XKB_KEY_Return || symbol == XKB_KEY_KP_Enter) {
+        submitCountry(popup);
+        return;
+    }
+    if (symbol == XKB_KEY_BackSpace) {
+        if (!popup.countryCode.empty()) popup.countryCode.pop_back();
     } else if (popup.countryCode.size() < 2
         && ((symbol >= XKB_KEY_a && symbol <= XKB_KEY_z) || (symbol >= XKB_KEY_A && symbol <= XKB_KEY_Z))) {
         popup.countryCode.push_back(static_cast<char>(symbol >= XKB_KEY_a ? symbol - XKB_KEY_a + 'A' : symbol));
@@ -1050,61 +1318,131 @@ void WaylandMenu::State::editCountryCode(Popup& popup, xkb_keysym_t symbol) {
 }
 
 void WaylandMenu::State::button(std::uint32_t serial, std::uint32_t button, bool pressed) {
-    if (popups.empty()) {
-        if (button != BTN_RIGHT || !pressed) return;
+    if (pressed) stopKeyRepeat();
+    if (!activePopup) {
+        if (keyboardOutput || button != BTN_RIGHT || !pressed) return;
         const auto output = std::ranges::find_if(outputs, [&](const auto& output) { return output->surface == pointerSurface; });
         if (output != outputs.end()) openRoot(**output, serial);
         return;
     }
-    if (const auto depth = popupUnderPointer()) {
-        if (button == BTN_LEFT && !pressed) {
-            if (const auto selected = itemUnderPointer(*popups[*depth])) select(*depth, *selected);
-        }
-    } else if (pressed) {
-        closeFrom(0);
+
+    auto* target = popupUnderPointer();
+    if (!target) {
+        if (pressed) closePopup();
+        return;
     }
+    if (button != BTN_LEFT) return;
+    auto& popup = *target;
+    const auto hit = targetUnderPointer(popup);
+    if (pressed) {
+        popup.pressedTarget = hit;
+        return;
+    }
+    const auto pressedTarget = std::exchange(popup.pressedTarget, std::nullopt);
+    if (!hit || hit != pressedTarget) return;
+    switch (hit->kind) {
+    case PointerTarget::Kind::action: select(popup, hit->index, false); break;
+    case PointerTarget::Kind::back: goBack(popup); break;
+    case PointerTarget::Kind::run: submitCountry(popup); break;
+    }
+}
+
+void WaylandMenu::State::revealSelection(Popup& popup) {
+    auto& page = popup.page();
+    const auto rows = popup.visibleRows();
+    if (!rows) return;
+    page.first = std::min(page.first, page.results.size() - rows);
+    if (!page.selected) return;
+    if (*page.selected < page.first) page.first = *page.selected;
+    else if (*page.selected >= page.first + rows) page.first = *page.selected + 1 - rows;
 }
 
 void WaylandMenu::State::navigate(Popup& popup, int direction, bool boundary) {
-    auto index = static_cast<int>(popup.items.size());
-    if (popup.selected && !boundary) index = static_cast<int>(*popup.selected);
-    else if (direction > 0) index = -1;
+    auto& page = popup.page();
+    auto index = direction > 0 ? -1 : static_cast<int>(page.results.size());
+    if (page.selected && !boundary) index = static_cast<int>(*page.selected);
     do {
         index += direction;
-        if (index < 0 || index >= static_cast<int>(popup.items.size())) return;
-    } while (popup.items[index].kind == MenuItem::Kind::disabled);
-    popup.selected = static_cast<std::size_t>(index);
-    if (*popup.selected < popup.first) popup.first = *popup.selected;
-    if (*popup.selected >= popup.first + popup.visibleRows()) popup.first = *popup.selected + 1 - popup.visibleRows();
+        if (index < 0 || index >= static_cast<int>(page.results.size())) return;
+    } while (page.actions[page.results[index]].item.kind == MenuItem::Kind::disabled);
+    page.selected = static_cast<std::size_t>(index);
+    revealSelection(popup);
     render(popup);
+    refreshStatus();
 }
 
 void WaylandMenu::State::key(xkb_keysym_t symbol) {
-    if (popups.empty()) return;
-    const auto depth = popups.size() - 1;
-    auto& popup = *popups.back();
-    if (popup.editing) {
+    if (!activePopup) return;
+    auto& popup = *activePopup;
+    popup.hovered.reset();
+    popup.pressedTarget.reset();
+    if (popup.editingCountry) {
         editCountryCode(popup, symbol);
         return;
     }
+    const auto& page = popup.page();
     switch (symbol) {
-    case XKB_KEY_Escape: closeFrom(0); break;
-    case XKB_KEY_Left: if (depth > 0) closeFrom(depth); break;
-    case XKB_KEY_Down: navigate(popup, 1); break;
-    case XKB_KEY_Up: navigate(popup, -1); break;
-    case XKB_KEY_Home: navigate(popup, 1, true); break;
-    case XKB_KEY_End: navigate(popup, -1, true); break;
+    case XKB_KEY_Escape: goBack(popup); return;
+    case XKB_KEY_Down:
+    case XKB_KEY_Up:
+        navigate(popup, symbol == XKB_KEY_Down ? 1 : -1);
+        return;
+    case XKB_KEY_Left:
+    case XKB_KEY_BackSpace:
+        if (popup.parent || popup.hasBackHeader()) goBack(popup);
+        return;
     case XKB_KEY_Right:
-        if (popup.selected && branches(popup.items[*popup.selected])) openChild(depth, *popup.selected);
-        break;
+        if (page.selected && page.actions[page.results[*page.selected]].item.kind == MenuItem::Kind::submenu) {
+            select(popup, *page.selected, true);
+        }
+        return;
+    case XKB_KEY_Home:
+    case XKB_KEY_End:
+        navigate(popup, symbol == XKB_KEY_Home ? 1 : -1, true);
+        return;
     case XKB_KEY_Return:
     case XKB_KEY_KP_Enter:
-    case XKB_KEY_space:
-        if (!popup.selected) navigate(popup, 1);
-        if (popup.selected) select(depth, *popup.selected);
-        break;
-    default: break;
+        if (page.selected) select(popup, *page.selected, true);
+        return;
+    default: return;
     }
+}
+
+bool WaylandMenu::State::canRepeatKey() const {
+    if (!activePopup) return false;
+    if (activePopup->editingCountry) {
+        return repeatSymbol == XKB_KEY_BackSpace && !activePopup->countryCode.empty();
+    }
+    return activePopup->visibleRows() > 0
+        && (repeatSymbol == XKB_KEY_Up || repeatSymbol == XKB_KEY_Down);
+}
+
+void WaylandMenu::State::stopKeyRepeat() {
+    if (repeatTimer) g_source_remove(std::exchange(repeatTimer, 0));
+    repeatingKey.reset();
+    repeatSymbol = XKB_KEY_NoSymbol;
+}
+
+void WaylandMenu::State::startKeyRepeat(std::uint32_t keycode, xkb_keysym_t symbol) {
+    repeatSymbol = symbol;
+    if (repeatRate <= 0 || !canRepeatKey()) return;
+    repeatingKey = keycode;
+    repeatTimer = g_timeout_add(std::max(1, repeatDelay), [](gpointer data) -> gboolean {
+        auto& self = *static_cast<State*>(data);
+        self.repeatTimer = 0;
+        if (!self.canRepeatKey()) return G_SOURCE_REMOVE;
+        self.key(self.repeatSymbol);
+        if (self.canRepeatKey()) {
+            self.repeatTimer = g_timeout_add(std::max(1, 1000 / self.repeatRate), [](gpointer data) -> gboolean {
+                auto& self = *static_cast<State*>(data);
+                if (self.canRepeatKey()) self.key(self.repeatSymbol);
+                if (self.canRepeatKey()) return G_SOURCE_CONTINUE;
+                self.repeatTimer = 0;
+                return G_SOURCE_REMOVE;
+            }, &self);
+        }
+        return G_SOURCE_REMOVE;
+    }, this);
 }
 
 void WaylandMenu::State::updateSeat(std::uint32_t capabilities) {
@@ -1124,8 +1462,15 @@ void WaylandMenu::State::updateSeat(std::uint32_t capabilities) {
             .leave = [](void* data, wl_pointer*, std::uint32_t, wl_surface* surface) {
                 auto& self = *static_cast<State*>(data);
                 if (self.pointerSurface == surface) {
+                    auto* popup = self.popupUnderPointer();
                     self.pointerSurface = nullptr;
-                    self.cancelHover();
+                    if (popup) {
+                        popup->pressedTarget.reset();
+                        if (popup->hovered) {
+                            popup->hovered.reset();
+                            self.render(*popup);
+                        }
+                    }
                 }
             },
             .motion = [](void* data, wl_pointer*, std::uint32_t, wl_fixed_t x, wl_fixed_t y) {
@@ -1140,10 +1485,10 @@ void WaylandMenu::State::updateSeat(std::uint32_t capabilities) {
             .axis = [](void* data, wl_pointer*, std::uint32_t, std::uint32_t axis, wl_fixed_t value) {
                 auto& self = *static_cast<State*>(data);
                 if (axis != WL_POINTER_AXIS_VERTICAL_SCROLL) return;
-                if (const auto depth = self.popupUnderPointer()) {
+                if (auto* popup = self.popupUnderPointer()) {
                     self.wheel += wl_fixed_to_double(value);
                     if (std::abs(self.wheel) >= 8) {
-                        self.scroll(*self.popups[*depth], self.wheel > 0 ? 1 : -1);
+                        self.scroll(*popup, self.wheel > 0 ? 1 : -1);
                         self.wheel = 0;
                     }
                 }
@@ -1165,7 +1510,7 @@ void WaylandMenu::State::updateSeat(std::uint32_t capabilities) {
         else wl_pointer_destroy(pointer);
         pointer = nullptr;
         pointerSurface = nullptr;
-        closeFrom(0);
+        closePopup();
     }
 
     if ((capabilities & WL_SEAT_CAPABILITY_KEYBOARD) && !keyboard) {
@@ -1189,19 +1534,36 @@ void WaylandMenu::State::updateSeat(std::uint32_t capabilities) {
                 close(fd);
             },
             .enter = [](void*, wl_keyboard*, std::uint32_t, wl_surface*, wl_array*) {},
-            .leave = [](void*, wl_keyboard*, std::uint32_t, wl_surface*) {},
+            .leave = [](void* data, wl_keyboard*, std::uint32_t, wl_surface*) {
+                static_cast<State*>(data)->stopKeyRepeat();
+            },
             .key = [](void* data, wl_keyboard*, std::uint32_t, std::uint32_t, std::uint32_t key, std::uint32_t state) {
                 auto& self = *static_cast<State*>(data);
-                if (self.keys && state == WL_KEYBOARD_KEY_STATE_PRESSED) self.key(xkb_state_key_get_one_sym(self.keys, key + 8));
+                if (state == WL_KEYBOARD_KEY_STATE_RELEASED) {
+                    if (self.repeatingKey == key) self.stopKeyRepeat();
+                    return;
+                }
+                if (!self.keys || state != WL_KEYBOARD_KEY_STATE_PRESSED) return;
+                self.stopKeyRepeat();
+                const auto symbol = xkb_state_key_get_one_sym(self.keys, key + 8);
+                self.key(symbol);
+                self.startKeyRepeat(key, symbol);
             },
             .modifiers = [](void* data, wl_keyboard*, std::uint32_t, std::uint32_t depressed, std::uint32_t latched,
                             std::uint32_t locked, std::uint32_t group) {
                 if (auto* keys = static_cast<State*>(data)->keys) xkb_state_update_mask(keys, depressed, latched, locked, 0, 0, group);
             },
-            .repeat_info = [](void*, wl_keyboard*, int, int) {},
+            .repeat_info = [](void* data, wl_keyboard*, int rate, int delay) {
+                auto& self = *static_cast<State*>(data);
+                self.stopKeyRepeat();
+                self.repeatRate = rate;
+                self.repeatDelay = delay;
+            },
         };
         wl_keyboard_add_listener(keyboard, &listener, this);
     } else if (!(capabilities & WL_SEAT_CAPABILITY_KEYBOARD) && keyboard) {
+        stopKeyRepeat();
+        repeatRate = 0;
         if (wl_keyboard_get_version(keyboard) >= WL_KEYBOARD_RELEASE_SINCE_VERSION) wl_keyboard_release(keyboard);
         else wl_keyboard_destroy(keyboard);
         keyboard = nullptr;
@@ -1214,4 +1576,5 @@ WaylandMenu::WaylandMenu(wl_display* display, std::vector<MenuItem> items, std::
 WaylandMenu::~WaylandMenu() = default;
 bool WaylandMenu::prepare(bool waitForOutputs) { return state->prepare(waitForOutputs); }
 bool WaylandMenu::start(GApplication* application) { return state->start(application); }
+void WaylandMenu::openKeyboard() { state->openKeyboard(); }
 bool WaylandMenu::failed() const { return state->broken; }

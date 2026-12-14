@@ -3,6 +3,8 @@ let
   inherit (config.home) homeDirectory;
   inherit (config.xdg) userDirs;
   inherit (userDirs) extraConfig;
+  recordings = "${userDirs.videos}/Recordings";
+  screenshots = "${userDirs.pictures}/Screenshots";
   fileUri = path: "file://${lib.concatMapStringsSep "/" lib.escapeURL (lib.splitString "/" path)}";
   bookmark = path: {
     uri = fileUri path;
@@ -12,8 +14,6 @@ let
     inherit path;
     icon = "folder-${name}";
   };
-in
-{
   home = {
     uri = fileUri homeDirectory;
     label = "Home";
@@ -25,6 +25,18 @@ in
     userDirs.pictures
     userDirs.music
     userDirs.videos
+  ];
+in
+{
+  inherit home folders;
+
+  menuPlaces = [
+    home
+    (bookmark userDirs.download)
+    (bookmark userDirs.documents)
+    (bookmark "${homeDirectory}/Projects")
+    (bookmark screenshots)
+    (bookmark recordings)
   ];
 
   customFolderIcons = [
@@ -41,9 +53,9 @@ in
     (folderIcon "${userDirs.documents}/Notes" "notes")
     (folderIcon "${userDirs.documents}/Obsidian" "obsidian")
     (folderIcon extraConfig.PRIVATE "private")
-    (folderIcon "${userDirs.videos}/Recordings" "screencast")
+    (folderIcon recordings "screencast")
     (folderIcon extraConfig.SOURCES "repos")
-    (folderIcon "${userDirs.pictures}/Screenshots" "screenshot")
+    (folderIcon screenshots "screenshot")
     (folderIcon "${userDirs.pictures}/Wallpapers" "wallpapers")
   ];
 

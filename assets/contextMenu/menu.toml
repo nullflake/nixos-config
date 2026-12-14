@@ -1,4 +1,31 @@
 [[items]]
+label = "Quick Settings"
+
+    [[items.submenu]]
+    label = "Keep Awake"
+    submenu = [
+        { label = "Toggle Keep Awake", command = ["context-menu-actions", "noctalia", "action", "Keep Awake", "caffeine-toggle"], keep_parent_open = true },
+    ]
+
+    [[items.submenu]]
+    label = "Night Light"
+    submenu = [
+        { label = "Toggle Schedule", command = ["context-menu-actions", "noctalia", "action", "Night Light", "nightlight-toggle"], keep_parent_open = true },
+        { label = "Toggle Always-On", command = ["context-menu-actions", "noctalia", "action", "Night Light", "nightlight-force-toggle"], keep_parent_open = true },
+    ]
+
+    [[items.submenu]]
+    label = "Theme Mode"
+    submenu = [
+        { label = "Toggle Light / Dark", command = ["context-menu-actions", "noctalia", "action", "Theme Mode", "theme-mode-toggle"], keep_parent_open = true },
+        { label = "Set to Automatic", command = ["context-menu-actions", "noctalia", "action", "Theme Mode", "theme-mode-set", "auto"], keep_parent_open = true },
+    ]
+
+    [[items.submenu]]
+    label = "Wallpaper Picker"
+    command = ["context-menu-actions", "noctalia", "action", "Wallpaper", "panel-open", "wallpaper"]
+
+[[items]]
 label = "Network"
 status_source = ["context-menu-actions", "network", "status"]
 
@@ -32,31 +59,8 @@ status_source = ["context-menu-actions", "network", "status"]
     ]
 
 [[items]]
-label = "Quick Settings"
-
-    [[items.submenu]]
-    label = "Keep Awake"
-    submenu = [
-        { label = "Toggle Keep Awake", command = ["context-menu-actions", "noctalia", "action", "Keep Awake", "caffeine-toggle"], keep_parent_open = true },
-    ]
-
-    [[items.submenu]]
-    label = "Night Light"
-    submenu = [
-        { label = "Toggle Schedule", command = ["context-menu-actions", "noctalia", "action", "Night Light", "nightlight-toggle"], keep_parent_open = true },
-        { label = "Toggle Always-On", command = ["context-menu-actions", "noctalia", "action", "Night Light", "nightlight-force-toggle"], keep_parent_open = true },
-    ]
-
-    [[items.submenu]]
-    label = "Theme Mode"
-    submenu = [
-        { label = "Toggle Light / Dark", command = ["context-menu-actions", "noctalia", "action", "Theme Mode", "theme-mode-toggle"], keep_parent_open = true },
-        { label = "Set to Automatic", command = ["context-menu-actions", "noctalia", "action", "Theme Mode", "theme-mode-set", "auto"], keep_parent_open = true },
-    ]
-
-    [[items.submenu]]
-    label = "Wallpaper Picker"
-    command = ["context-menu-actions", "noctalia", "action", "Wallpaper", "panel-open", "wallpaper"]
+label = "Settings"
+command = ["context-menu-actions", "noctalia", "action", "Settings", "settings-open"]
 
 [[items]]
 label = "Session"
@@ -67,7 +71,3 @@ submenu = [
     { label = "Reboot", command = ["context-menu-actions", "noctalia", "action", "Reboot", "session", "reboot"] },
     { label = "Shut down", command = ["context-menu-actions", "noctalia", "action", "Shut down", "session", "shutdown"] },
 ]
-
-[[items]]
-label = "Settings"
-command = ["context-menu-actions", "noctalia", "action", "Settings", "settings-open"]

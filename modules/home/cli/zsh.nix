@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  flakeDir,
+  lib,
+  pkgs,
+  ...
+}:
 let
   zshDir = ../../../scripts/zsh;
 
@@ -32,7 +37,11 @@ let
   '';
 
   # Source checked store paths instead of embedding file contents in the config.
-  sourceLines = lib.concatMapStringsSep "\n" (file: "source ${checkedScripts}/${file}") zshFiles;
+  sourceLines = lib.concatMapStringsSep "\n" (
+    file:
+    "source ${checkedScripts}/${file}"
+    + lib.optionalString (file == "cfg.zsh") " --cfg-checkout ${lib.escapeShellArg flakeDir}"
+  ) zshFiles;
 in
 {
   programs.zsh = {

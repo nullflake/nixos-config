@@ -1,31 +1,61 @@
+typeset -g _cfg_checkout_dir=
+if [[ "${1-}" == --cfg-checkout ]]; then
+  _cfg_checkout_dir="${2-}"
+fi
+
 cfg() {
-  local cfg_dir="$FLAKE"
+  local cfg_dir="${FLAKE-}"
 
   case "$1" in
     copy)
       copy cfg "${@:2}"
       ;;
 
-    discard)
-      echo "This will discard ALL local changes (reset --hard + clean -fd)."
-      printf "Are you sure? [y/N] "
-      read -r confirm
+    discard) (
+      local expected_dir="$_cfg_checkout_dir" checkout_dir repo_root confirm
 
-      if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
+      if [[ -z "$expected_dir" ]]; then
+        echo "Error: the NixOS checkout path was not configured for cfg." >&2
+        return 1
+      fi
+
+      checkout_dir="${expected_dir:P}"
+      if [[ -z "$cfg_dir" || ! -d "$cfg_dir" || "${cfg_dir:P}" != "$checkout_dir" ]]; then
+        echo "Error: FLAKE must point to the NixOS checkout at $expected_dir." >&2
+        return 1
+      fi
+
+      # Keep validation and destructive commands bound to the same checkout.
+      builtin cd -q -P -- "$checkout_dir" || return
+      unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE || return
+      if ! repo_root=$(git rev-parse --show-toplevel) || [[ "$repo_root" != "$checkout_dir" ]]; then
+        echo "Error: $checkout_dir is not the root of a Git worktree." >&2
+        return 1
+      fi
+
+      echo "This will run git reset --hard HEAD and git clean -fd."
+      printf "Discard changes in %s? [y/N] " "$repo_root"
+
+      if ! read -r confirm || [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
         echo "Aborted."
         return 1
       fi
 
-      if ! git -C "$cfg_dir" reset --hard HEAD; then
+      if [[ ! "$repo_root" -ef . ]]; then
+        echo "Error: the verified checkout moved during confirmation." >&2
+        return 1
+      fi
+
+      if ! git reset --hard HEAD; then
         echo "Error: git reset failed." >&2
         return 1
       fi
 
-      if ! git -C "$cfg_dir" clean -fd; then
+      if ! git clean -fd; then
         echo "Error: git clean failed." >&2
         return 1
       fi
-      ;;
+    ) ;;
 
     diff)
       if (( $# != 1 )); then

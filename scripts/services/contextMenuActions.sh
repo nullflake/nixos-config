@@ -80,9 +80,9 @@ networkStatus() {
       esac
     done <<< "$connections"
     case "$wired:$wireless:$other" in
-      true:true:*) connection="Ethernet + Wi-Fi" ;;
-      true:false:*) connection="Ethernet" ;;
-      false:true:*) connection="Wi-Fi" ;;
+      true:true:*) connection="Connected: Ethernet + Wi-Fi" ;;
+      true:false:*) connection="Connected: Ethernet" ;;
+      false:true:*) connection="Connected: Wi-Fi" ;;
       false:false:true) connection="Connected" ;;
     esac
   fi

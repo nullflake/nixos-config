@@ -855,6 +855,10 @@ void WaylandMenu::State::render(Popup& popup) {
             const int labelWidth = popup.width - 2 * inset - detailWidth - (detailWidth ? padding : 0);
             const auto textColor = selected ? palette.selectionForeground : palette.foreground;
             color(paint, textColor, item.kind == MenuItem::Kind::disabled ? 0.72 : 1);
+            if (item.kind == MenuItem::Kind::disabled && item.label.empty() && !item.statusKey.empty()) {
+                drawText(paint, layout, detail, inset, y, popup.width - 2 * inset, rowHeight - 2);
+                continue;
+            }
             drawText(paint, layout, item.label, inset, y, labelWidth, rowHeight - 2);
             if (detailWidth) {
                 color(paint, textColor, selected ? 1 : 0.72);

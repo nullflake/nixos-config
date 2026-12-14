@@ -30,7 +30,7 @@ label = "Network"
 status_source = ["context-menu-actions", "network", "status"]
 
     [[items.submenu]]
-    label = "Connection"
+    label = ""
     status_key = "connection"
 
     [[items.submenu]]

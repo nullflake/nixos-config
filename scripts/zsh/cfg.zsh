@@ -32,7 +32,10 @@ cfg() {
         echo "Usage: cfg diff" >&2
         return 1
       fi
-      git --no-pager -C "$cfg_dir" diff --color=always HEAD
+      echo "Staged changes:"
+      git --no-pager -C "$cfg_dir" diff --color=always --cached || return
+      echo "Unstaged changes:"
+      git --no-pager -C "$cfg_dir" diff --color=always
       ;;
 
     edit)

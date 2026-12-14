@@ -14,6 +14,7 @@ so rebuilding the system also applies the user configuration.
 | [`modules/home/`](modules/home) | Home Manager modules. |
 | [`scripts/`](scripts) | Shell helpers and Python utilities. |
 | [`pkgs/`](pkgs) | Custom package definitions and source pins. |
+| [`lib/`](lib) | Shared Nix helpers and build settings. |
 | [`assets/`](assets) | Application configuration and visual assets. |
 | [`flake.lock`](flake.lock) | Locked flake input revisions. |
 

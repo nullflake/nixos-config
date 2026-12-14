@@ -495,33 +495,40 @@ def snapshot_sequence(path: Path) -> int | None:
     return value if type(value) is int and value > 0 else None
 
 
-def prune(destination: Path, pending: Path, newest: Path) -> list[Path]:
+def prune(destination: Path, pending: Path, newest: Path) -> list[str]:
+    candidates = [
+        path
+        for path in destination.iterdir()
+        if snapshot_name_time(path.name) is not None
+    ]
+    # The candidate count is an upper bound on the number of valid snapshots.
+    can_prune = len(candidates) > KEEP_SNAPSHOTS
     snapshots: list[tuple[int, dt.datetime, Path]] = []
-    skipped: list[Path] = []
-    for path in destination.iterdir():
-        if snapshot_name_time(path.name) is None:
+    skipped: list[str] = []
+    for path in candidates:
+        try:
+            if path.is_symlink() or not path.is_dir():
+                raise ValueError("expected an ordinary directory")
+            sequence = snapshot_sequence(path)
+            if sequence is None:
+                raise ValueError("invalid sequence metadata")
+            if not marker_matches(path / COMPLETE, "1\n"):
+                raise ValueError("snapshot is incomplete")
+            manifest = read_manifest(path)
+            stamp = dt.datetime.fromisoformat(manifest["created_utc"])
+            # take_snapshot already verified the new copy before publishing it.
+            if can_prune and path != newest:
+                _ = verify_snapshot_contents(path, manifest)
+        except InterruptedError:
+            raise
+        except ERRORS as error:
+            skipped.append(f"{path.name}: {error}")
             continue
-        if path.is_symlink() or not path.is_dir():
-            raise ValueError(f"Unexpected snapshot path: {path}")
-        sequence = snapshot_sequence(path)
-        if sequence is None:
-            skipped.append(path)
-            continue
-        if not marker_matches(path / COMPLETE, "1\n"):
-            raise ValueError(f"Snapshot is incomplete: {path}")
-        manifest = read_manifest(path)
-        stamp = dt.datetime.fromisoformat(manifest["created_utc"])
         snapshots.append((sequence, stamp, path))
     # Keep the just-written snapshot even if the wall clock moved backwards.
     snapshots.sort(
         key=lambda item: (item[2] == newest, *item), reverse=True
     )
-    if len(snapshots) <= KEEP_SNAPSHOTS:
-        return skipped
-    for _, _, path in snapshots[:KEEP_SNAPSHOTS]:
-        # take_snapshot already verified the new copy before publishing it.
-        if path != newest:
-            _ = verify_snapshot(path)
     for _, _, path in reversed(snapshots[KEEP_SNAPSHOTS:]):
         _ = path.rename(pending)
         remove_pending(pending)
@@ -677,7 +684,10 @@ def verify_snapshot(path: Path, require_complete: bool = True) -> int:
         raise ValueError(f"Snapshot is not an ordinary directory: {path}")
     if require_complete and not marker_matches(path / COMPLETE, "1\n"):
         raise ValueError(f"Snapshot is incomplete: {path}")
-    manifest = read_manifest(path)
+    return verify_snapshot_contents(path, read_manifest(path))
+
+
+def verify_snapshot_contents(path: Path, manifest: SnapshotManifest) -> int:
     files, directories = manifest["files"], manifest["directories"]
     expected = set(files) | set(directories)
     actual = inventory(
@@ -689,7 +699,11 @@ def verify_snapshot(path: Path, require_complete: bool = True) -> int:
         if actual[name].mode != stat.S_IFDIR:
             raise RuntimeError(f"Snapshot directory type mismatch: {name}")
     for name, details in files.items():
-        if actual[name].mode != stat.S_IFREG or digest_file(path / name) != details:
+        info = actual[name]
+        if info.mode != stat.S_IFREG or info.size != details["size"]:
+            raise RuntimeError(f"Snapshot file type or size mismatch: {name}")
+    for name, details in files.items():
+        if digest_file(path / name) != details:
             raise RuntimeError(f"Snapshot checksum mismatch: {name}")
     return len(files)
 
@@ -1030,14 +1044,16 @@ def run(settings: Settings, state_path: Path, force: bool) -> int:
             try:
                 skipped = prune(snapshot.parent, pending, snapshot)
                 flush_volume()
+            except InterruptedError:
+                raise
             except ERRORS as error:
                 warning = f"Backup saved, but old-backup cleanup failed: {error}"
             else:
                 if skipped:
-                    names = ", ".join(sorted(path.name for path in skipped))
+                    details = "\n".join(sorted(skipped))
                     warning = (
-                        "Backup saved, but snapshots with invalid sequence metadata "
-                        f"were kept: {names}"
+                        "Backup saved, but unverifiable snapshots were kept:\n"
+                        f"{details}"
                     )
             if warning:
                 print(warning, file=sys.stderr, flush=True)

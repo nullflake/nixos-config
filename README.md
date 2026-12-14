@@ -106,9 +106,10 @@ resolver and interface/VPN state.
 
 - **[USB backup](modules/system/backup.nix):** A mounted volume labelled
   `Backup` triggers verified snapshots of selected home paths, repeating every
-  24 hours while mounted and retaining the latest eight by sequence, plus any
-  snapshots with invalid sequence metadata. Helium bookmarks and the Obsidian
-  vault are intentionally backed up as unencrypted files on the USB drive.
+  24 hours while mounted and retaining the latest eight verified snapshots by
+  sequence, plus any snapshots that fail verification. Helium bookmarks and
+  the Obsidian vault are intentionally backed up as unencrypted files on the
+  USB drive.
   Sources and mount exclusions are set in the host's `internal.backup`. Backups
   wait for configured mountpoints and encrypted containers to be unmounted.
   When encrypted containers are selected, unidentifiable VeraCrypt mounts also

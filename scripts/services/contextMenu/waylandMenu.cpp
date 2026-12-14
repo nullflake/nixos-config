@@ -762,7 +762,7 @@ void WaylandMenu::State::render(Popup& popup) {
                                                        width, height, pixels->stride);
     auto* paint = cairo_create(canvas);
     cairo_scale(paint, width / double(popup.width), height / double(popup.height));
-    roundedRectangle(paint, 0.5, 0.5, popup.width - 1, popup.height - 1, 14);
+    roundedRectangle(paint, 0.5, 0.5, popup.width - 1, popup.height - 1, 12);
     color(paint, palette.background);
     cairo_fill_preserve(paint);
     color(paint, palette.foreground, 0.18);

@@ -12,9 +12,4 @@ action = "overview-open"
 [hot_corners.top_right]
 enabled = true
 delay_ms = 200
-action = "workspace-previous"
-
-[hot_corners.bottom_right]
-enabled = true
-delay_ms = 200
-action = "workspace-next"
+action = "overview-open spread"

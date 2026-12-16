@@ -10,7 +10,7 @@
 
 # Print release JSON. Uses tag $1 if given, otherwise the latest release.
 _helium_release_json() {
-  nix-upstream helium-release "$@"
+  nix-upstream release imputnet/helium-linux "$@"
 }
 
 helium() {

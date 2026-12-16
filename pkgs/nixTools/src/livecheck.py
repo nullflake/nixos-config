@@ -13,7 +13,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from upstream import HELIUM_REPOSITORY, Upstream, release_revision, same_revision
+from upstream import Upstream, release_revision, same_revision
+
+HELIUM_REPOSITORY = "imputnet/helium-linux"
 
 
 @dataclass

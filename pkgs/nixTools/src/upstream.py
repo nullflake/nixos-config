@@ -1,4 +1,4 @@
-"""Shared, read-only upstream queries for package search, livecheck and Helium."""
+"""Read-only queries for upstream package metadata."""
 
 import argparse
 import json
@@ -16,7 +16,6 @@ from email.utils import parsedate_to_datetime
 NIXOS_HOSTS = frozenset({"channels.nixos.org", "releases.nixos.org"})
 NIXOS_CHANNELS = {"unstable": "nixos-unstable", "stable": "nixos-26.05"}
 CATALOG_RELEASE = re.compile(r"\.([0-9a-f]{7,40})/(packages|options)\.json\.br$")
-HELIUM_REPOSITORY = "imputnet/helium-linux"
 MAX_JSON_BYTES = 4 * 1024 * 1024
 
 
@@ -176,7 +175,9 @@ class Upstream:
             raise self.github_blocked
         repository = repository.lower()
         parts = repository.split("/")
-        if len(parts) != 2 or not all(re.fullmatch(r"[\w.-]+", part) for part in parts):
+        if len(parts) != 2 or any(
+            part in {".", ".."} or not re.fullmatch(r"[\w.-]+", part) for part in parts
+        ):
             raise ValueError("invalid GitHub repository")
         url = f"https://api.github.com/repos/{repository}/{endpoint}"
 
@@ -300,12 +301,15 @@ class Upstream:
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["helium-release"])
-    parser.add_argument("tag", nargs="?")
+    parser = argparse.ArgumentParser(
+        prog="nix-upstream", description="Print GitHub release metadata as JSON."
+    )
+    parser.add_argument("command", choices=["release"])
+    parser.add_argument("repository", metavar="OWNER/REPO")
+    parser.add_argument("tag", nargs="?", help="release tag (default: latest release)")
     args = parser.parse_args()
     try:
-        print(json.dumps(Upstream().release(HELIUM_REPOSITORY, args.tag)))
+        print(json.dumps(Upstream().release(args.repository, args.tag)))
         return 0
     except (OSError, TypeError, ValueError) as error:
         print(f"Upstream error: {error}", file=sys.stderr)

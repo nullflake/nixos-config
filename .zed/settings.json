@@ -5,7 +5,7 @@
         "path": "nix",
         "arguments": [
           "develop", "--no-update-lock-file", ".#contextMenu", "--command",
-          "bash", "scripts/services/contextMenu/startClangd.sh"
+          "bash", "pkgs/contextMenu/startClangd.sh"
         ]
       }
     }

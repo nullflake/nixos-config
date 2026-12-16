@@ -12,9 +12,9 @@ so rebuilding the system also applies the user configuration.
 | [`hosts/`](hosts) | Host configurations. |
 | [`modules/system/`](modules/system) | NixOS modules. |
 | [`modules/home/`](modules/home) | Home Manager modules. |
-| [`scripts/`](scripts) | Shell helpers and Python utilities. |
-| [`pkgs/`](pkgs) | Custom package definitions and source pins. |
-| [`lib/`](lib) | Shared Nix helpers and build settings. |
+| [`scripts/`](scripts) | Zsh functions and helpers. |
+| [`pkgs/`](pkgs) | Custom package definitions, sources and pins. |
+| [`lib/`](lib) | Shared Nix helpers. |
 | [`assets/`](assets) | Application configuration and visual assets. |
 | [`flake.lock`](flake.lock) | Locked flake input revisions. |
 
@@ -91,7 +91,7 @@ here. The `hypr` helper operates on `~/.config/hypr/`.
 Anonymized DNSCrypt relays. No plaintext resolver fallback is configured;
 system DNS fails if the proxy is unavailable.
 
-[Zapret](modules/system/zapret.nix) processes outgoing TLS on TCP 443 across
+[Zapret](modules/system/zapret/default.nix) processes outgoing TLS on TCP 443 across
 domains for DPI evasion. Private/local address ranges are excluded; HTTP and
 UDP processing are disabled. Its NetworkManager guard pauses it during
 VPN/tunnel activity. `zapret down` stops the guard and Zapret; `zapret up`
@@ -114,6 +114,6 @@ resolver and interface/VPN state.
   wait for configured mountpoints and encrypted containers to be unmounted.
   When encrypted containers are selected, unidentifiable VeraCrypt mounts also
   postpone backups.
-- **[PTT](modules/system/ptt.nix):** A user service starts the default microphone
+- **[PTT](modules/system/ptt/default.nix):** A user service starts the default microphone
   muted and provides mouse-button push-to-talk. Device and button are set in
   the host's `internal.ptt`.

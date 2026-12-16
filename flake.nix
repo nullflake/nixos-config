@@ -115,15 +115,9 @@
         system:
         let
           pkgs = inputs.nixpkgs.legacyPackages.${system};
-          build = import ./lib/contextMenuBuild.nix { inherit pkgs; };
         in
         {
-          contextMenu = pkgs.mkShell (
-            build
-            // {
-              nativeBuildInputs = build.nativeBuildInputs ++ [ pkgs.llvmPackages_23.clang-tools ];
-            }
-          );
+          contextMenu = pkgs.callPackage ./pkgs/contextMenu/shell.nix { };
         }
       );
 

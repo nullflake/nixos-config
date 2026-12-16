@@ -39,7 +39,7 @@ let
       "SC2090"
     ];
 
-    text = builtins.readFile ../../scripts/services/ptt.sh;
+    text = builtins.readFile ./ptt.sh;
   };
 in
 {

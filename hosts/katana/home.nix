@@ -1,19 +1,17 @@
 { username, ... }:
 {
   imports = [
-    # CLI modules
-    ../../modules/home/cli/aliases.nix
-    ../../modules/home/cli/eza.nix
-    ../../modules/home/cli/fastfetch.nix
-    ../../modules/home/cli/fd.nix
-    ../../modules/home/cli/micro.nix
-    ../../modules/home/cli/starship.nix
-    ../../modules/home/cli/yazi.nix
-    ../../modules/home/cli/zoxide.nix
-    ../../modules/home/cli/zsh.nix
-
+    ../../modules/home/aliases.nix
+    ../../modules/home/eza.nix
+    ../../modules/home/fastfetch.nix
+    ../../modules/home/fd.nix
+    ../../modules/home/micro.nix
+    ../../modules/home/starship.nix
+    ../../modules/home/yazi.nix
+    ../../modules/home/zoxide.nix
+    ../../modules/home/zsh.nix
     ../../modules/home/desktopEntries.nix
-    ../../modules/home/contextMenu.nix
+    ../../modules/home/contextMenu
     ../../modules/home/environment.nix
     ../../modules/home/kitty.nix
     ../../modules/home/luciole.nix

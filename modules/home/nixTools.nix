@@ -5,7 +5,7 @@
   ...
 }:
 let
-  tools = pkgs.callPackage ../../pkgs/nixTools.nix {
+  tools = pkgs.callPackage ../../pkgs/nixTools {
     homeManagerOptions = {
       catalog = "${
         inputs.home-manager.packages.${pkgs.stdenv.hostPlatform.system}.docs-json

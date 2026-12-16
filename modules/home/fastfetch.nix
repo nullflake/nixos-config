@@ -14,7 +14,7 @@ let
         ];
       }
       ''
-        magick -background none ${../../../assets/images/nixIcon.svg} -resize 256x256 \
+        magick -background none ${../../assets/images/nixIcon.svg} -resize 256x256 \
           -alpha extract -depth 8 gray:alpha
 
         python3 - > "$out" <<'PY'
@@ -60,5 +60,5 @@ in
 
   home.file.".config/fastfetch/config.jsonc".text =
     builtins.replaceStrings [ ''"@logo@"'' ] [ (builtins.toJSON logoConfig) ]
-      (builtins.readFile ../../../assets/fastfetch.jsonc);
+      (builtins.readFile ../../assets/fastfetch.jsonc);
 }

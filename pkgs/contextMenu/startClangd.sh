@@ -1,6 +1,6 @@
 set -eu
 
-sourceDir=$(cd -- "$(dirname -- "$0")" && pwd)
+sourceDir=$(cd -- "$(dirname -- "$0")/src" && pwd)
 buildDir=$(mktemp -d)
 trap 'rm -rf -- "$buildDir"' EXIT
 

@@ -19,16 +19,13 @@ let
         nativeBuildInputs = [ imagemagick ];
       }
       ''
-        magick -background none ${../assets/images/nixosLogo.svg} -resize 128x128 \
+        magick -background none ${../../assets/images/nixosLogo.svg} -resize 128x128 \
           -gravity center -extent 128x128 PNG:$out
       '';
-  # Keep the entry points next to their Python modules.
-  scripts = runCommand "nix-tools" { } ''
-    mkdir -p $out
-    cp ${../scripts/nixTools/upstream.py} $out/upstream.py
-    cp ${../scripts/nixTools/livecheck.py} $out/livecheck.py
-    cp -r ${../scripts/nixTools/search} $out/search
-  '';
+  scripts = lib.fileset.toSource {
+    root = ./src;
+    fileset = lib.fileset.fileFilter (file: file.hasExt "py") ./src;
+  };
   command =
     name: entryPoint: dependencies: arguments: environment:
     writeShellApplication {

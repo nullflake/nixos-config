@@ -28,7 +28,7 @@ in
     ../../modules/system/nh.nix
     ../../modules/system/nix.nix
     ../../modules/system/nvidia.nix
-    ../../modules/system/ptt.nix
+    ../../modules/system/ptt
     ../../modules/system/security.nix
     ../../modules/system/shell.nix
     ../../modules/system/steam.nix
@@ -38,7 +38,7 @@ in
     ../../modules/system/wayland.nix
     ../../modules/system/windowManager.nix
     ../../modules/system/xdgPortal.nix
-    ../../modules/system/zapret.nix
+    ../../modules/system/zapret
   ];
 
   configuration =

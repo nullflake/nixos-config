@@ -30,19 +30,9 @@ let
     }
   );
 
-  backup = pkgs.writeShellApplication {
-    name = "usb-backup";
-    runtimeInputs = [
-      pkgs.python3
-      pkgs.util-linux
-      pkgs.libnotify
-      pkgs.coreutils
-    ]
-    ++ lib.optionals (cfg.containerPaths != [ ]) [ pkgs.veracrypt ];
-    text = ''
-      export PYTHONTZPATH=${pkgs.tzdata}/share/zoneinfo
-      exec python3 ${../../scripts/services/backup.py} --config ${settings} "$@"
-    '';
+  backup = pkgs.callPackage ../../pkgs/usbBackup {
+    inherit settings;
+    withVeraCrypt = cfg.containerPaths != [ ];
   };
 in
 {

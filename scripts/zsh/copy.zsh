@@ -18,15 +18,12 @@ copy() (
     return 1
   fi
 
-  local directory="$PWD" heading=. filename=directory.txt follow=-P mode="$1"
+  local directory='' heading=. filename=directory.txt follow=-P mode="$1"
   local -a selection=(-name '.*' -prune -o -type f)
   case "$preset" in
     cfg)
-      if [[ -z "$FLAKE" ]]; then
-        print -ru2 -- 'copy cfg: $FLAKE is unset.'
-        return 1
-      fi
-      directory=$FLAKE
+      # Validate here so both 'copy cfg' and 'cfg copy' use the same checkout.
+      _cfg_enter_checkout || return
       heading='~/Nixos'
       filename=nixos-config.txt
       follow=-L
@@ -66,7 +63,9 @@ copy() (
   local label="copy${preset:+ $preset}"
   # Finish collecting every file before changing the clipboard.
   if ! (
-    cd -q -- "${directory:a}" || exit 1
+    if [[ -n "$directory" ]]; then
+      cd -q -- "${directory:a}" || exit 1
+    fi
     find "$follow" . -mindepth 1 -samefile "$output_dir" -prune -o "${selection[@]}" -print0 |
       sort -z |
       python3 -I -c '

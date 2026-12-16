@@ -1,177 +1,170 @@
-typeset -g _cfg_checkout_dir=
-if [[ "${1-}" == --cfg-checkout ]]; then
-  _cfg_checkout_dir="${2-}"
-fi
-
-cfg() {
-  local cfg_dir="${FLAKE-}"
+cfg() (
+  emulate -L zsh
 
   case "$1" in
     copy)
       copy cfg "${@:2}"
       ;;
 
-    discard) (
-      local expected_dir="$_cfg_checkout_dir" checkout_dir repo_root confirm
+    discard)
+      _cfg_enter_checkout || return
+      local repo_root="$PWD" branch_ref target confirm
 
-      if [[ -z "$expected_dir" ]]; then
-        echo "Error: the NixOS checkout path was not configured for cfg." >&2
+      branch_ref=$(command git symbolic-ref --quiet HEAD) || branch_ref='(detached HEAD)'
+      target=$(command git rev-parse --verify 'HEAD^{commit}') || return
+
+      print -r -- "This will run git reset --hard HEAD and git clean -fd."
+      printf 'Discard changes in %s on %s at %s? [y/N] ' "$repo_root" "${branch_ref#refs/heads/}" "$target"
+
+      if ! read -r confirm || [[ "$confirm" != y && "$confirm" != Y ]]; then
+        print -r -- 'Aborted.'
         return 1
       fi
 
-      checkout_dir="${expected_dir:P}"
-      if [[ -z "$cfg_dir" || ! -d "$cfg_dir" || "${cfg_dir:P}" != "$checkout_dir" ]]; then
-        echo "Error: FLAKE must point to the NixOS checkout at $expected_dir." >&2
+      _cfg_verify_checkout "$repo_root" || return
+      _cfg_verify_head "$branch_ref" "$target" || return
+
+      if ! command git reset --hard HEAD; then
+        print -ru2 -- 'Error: git reset failed.'
         return 1
       fi
 
-      # Keep validation and destructive commands bound to the same checkout.
-      builtin cd -q -P -- "$checkout_dir" || return
-      unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE || return
-      if ! repo_root=$(git rev-parse --show-toplevel) || [[ "$repo_root" != "$checkout_dir" ]]; then
-        echo "Error: $checkout_dir is not the root of a Git worktree." >&2
+      if ! command git clean -fd; then
+        print -ru2 -- 'Error: git clean failed.'
         return 1
       fi
-
-      echo "This will run git reset --hard HEAD and git clean -fd."
-      printf "Discard changes in %s? [y/N] " "$repo_root"
-
-      if ! read -r confirm || [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
-        echo "Aborted."
-        return 1
-      fi
-
-      if [[ ! "$repo_root" -ef . ]]; then
-        echo "Error: the verified checkout moved during confirmation." >&2
-        return 1
-      fi
-
-      if ! git reset --hard HEAD; then
-        echo "Error: git reset failed." >&2
-        return 1
-      fi
-
-      if ! git clean -fd; then
-        echo "Error: git clean failed." >&2
-        return 1
-      fi
-    ) ;;
+      ;;
 
     diff)
       if (( $# != 1 )); then
         echo "Usage: cfg diff" >&2
         return 1
       fi
+      _cfg_enter_checkout || return
       echo "Staged changes:"
-      git --no-pager -C "$cfg_dir" diff --color=always --cached || return
+      command git --no-pager --no-optional-locks diff --color=always --cached || return
       echo "Unstaged changes:"
-      git --no-pager -C "$cfg_dir" diff --color=always
+      # A worktree diff can refresh the index even with --no-optional-locks.
+      command git --no-pager --no-optional-locks -c diff.autoRefreshIndex=false diff --color=always
       ;;
 
     edit)
-      yazi "$cfg_dir"
+      _cfg_enter_checkout || return
+      yazi .
       ;;
 
-    fmt)
-      echo "Formatting Nix files..."
-
-      if [[ ! -f "$cfg_dir/flake.nix" ]]; then
-        echo "Error: flake.nix not found: $cfg_dir/flake.nix" >&2
+    fmt|ship)
+      if (( $# != 1 )); then
+        print -ru2 -- "Usage: cfg $1"
         return 1
       fi
 
-      # nix fmt must be run from the flake directory;
-      # passing $cfg_dir directly does not work reliably.
-      (
-        cd "$cfg_dir" || exit 1
-        command nix fmt .
-      ) || {
-        echo "Error: nix fmt failed." >&2
-        return 1
-      }
+      _cfg_enter_checkout || return
+      local repo_root="$PWD"
+      print -r -- 'Formatting Nix files...'
 
-      echo "Done."
+      if [[ ! -f flake.nix ]]; then
+        print -ru2 -- "Error: flake.nix not found: $repo_root/flake.nix"
+        return 1
+      fi
+
+      if ! command nix fmt .; then
+        print -ru2 -- 'Error: nix fmt failed.'
+        return 1
+      fi
+      print -r -- 'Done.'
+
+      if [[ "$1" == ship ]]; then
+        _cfg_verify_checkout "$repo_root" || return
+        ship
+      fi
       ;;
 
     log)
-      git -C "$cfg_dir" log --oneline
+      _cfg_enter_checkout || return
+      command git log --oneline
       ;;
 
     rewind)
-      if [[ -z "$2" ]]; then
+      if [[ -z "${2-}" ]]; then
         echo "Usage: cfg rewind <commit>"
         return 1
       fi
 
-      local target branch
-      target=$(git -C "$cfg_dir" rev-parse --verify --quiet "$2^{commit}") || {
-        echo "Error: Invalid commit." >&2
+      _cfg_enter_checkout || return
+      local repo_root="$PWD" revision="$2" target branch_ref head expected_remote confirmation
+
+      target=$(command git rev-parse --verify --quiet --end-of-options "$revision^{commit}") || {
+        print -ru2 -- 'Error: Invalid commit.'
         return 1
       }
 
-      branch=$(git -C "$cfg_dir" symbolic-ref --quiet --short HEAD) || {
-        echo "Error: HEAD is detached. Check out a branch first." >&2
+      branch_ref=$(command git symbolic-ref --quiet HEAD) || {
+        print -ru2 -- 'Error: HEAD is detached. Check out a branch first.'
+        return 1
+      }
+      head=$(command git rev-parse --verify 'HEAD^{commit}') || return
+      _cfg_require_clean_worktree || return
+
+      # Pin the lease before a background fetch can change it during confirmation.
+      local branch="${branch_ref#refs/heads/}"
+      expected_remote=$(command git rev-parse --verify --quiet "refs/remotes/origin/$branch^{commit}") || {
+        print -ru2 -- "Error: cannot verify origin/$branch. Fetch from origin first."
         return 1
       }
 
-      if [[ -n "$(git -C "$cfg_dir" status --porcelain)" ]]; then
-        echo "Error: uncommitted changes would be lost. Commit them or run 'cfg discard' first." >&2
+      print -r -- "Commits that will be dropped from '$branch' or 'origin/$branch':"
+      # Include remote-only commits and list shared commits just once.
+      command git log --oneline "$head" "$expected_remote" --not "$target" || return
+
+      print
+      print -r -- "Checkout: $repo_root"
+      print -r -- "Last known origin/$branch: $expected_remote"
+      print -r -- "This will hard reset to $target and FORCE PUSH to origin/$branch, rewriting remote history."
+      printf 'Type %s again to confirm: ' "$revision"
+
+      if ! read -r confirmation || [[ "$confirmation" != "$revision" ]]; then
+        print -r -- 'Confirmation did not match. Aborted.'
         return 1
       fi
 
-      echo "Commits that will be dropped from '$branch':"
-      git -C "$cfg_dir" log --oneline "$target"..HEAD
-
-      echo
-      echo "This will hard reset to '$2' and FORCE PUSH to origin/$branch, rewriting remote history."
-      printf "Type the commit hash again to confirm: "
-      read -r confirm_hash
-
-      if [[ "$confirm_hash" != "$2" ]]; then
-        echo "Confirmation did not match. Aborted."
-        return 1
-      fi
+      _cfg_verify_rewind_state "$repo_root" "$branch_ref" "$head" || return
 
       # Push first, so a failed push leaves the local branch untouched.
-      # --force-with-lease refuses to overwrite remote commits we have not seen.
-      if ! git -C "$cfg_dir" push --force-with-lease origin "${target}:refs/heads/${branch}"; then
-        echo "Error: Remote history was not rewritten; local branch is unchanged." >&2
-        echo "The remote may have changed since your last fetch." >&2
+      if ! command git push --force-with-lease="${branch_ref}:$expected_remote" origin "$target:$branch_ref"; then
+        print -ru2 -- 'Error: push failed. Skipping the local reset.'
+        print -ru2 -- 'The remote may have changed since your last fetch.'
         return 1
       fi
 
-      if ! git -C "$cfg_dir" reset --hard "$target"; then
-        echo "Error: Remote was rewritten but local reset failed." >&2
-        return 1
-      fi
-      ;;
-
-    ship)
-      if (( $# != 1 )); then
-        echo "Usage: cfg ship" >&2
+      # A branch switch or an edit during the push can make the reset unsafe.
+      if ! _cfg_verify_rewind_state "$repo_root" "$branch_ref" "$head"; then
+        print -ru2 -- "Error: origin/$branch was pushed to $target. Skipping the local reset."
         return 1
       fi
 
-      cfg fmt || return
-      (
-        cd "$cfg_dir" || exit 1
-        ship
-      )
+      if ! command git reset --hard "$target"; then
+        print -ru2 -- 'Error: Remote was rewritten but local reset failed.'
+        return 1
+      fi
       ;;
 
     status)
-      git -C "$cfg_dir" status
+      _cfg_enter_checkout || return
+      command git --no-optional-locks status
       ;;
 
     track)
-      if ! git -C "$cfg_dir" add .; then
-        echo "Error: Failed to stage changes." >&2
+      _cfg_enter_checkout || return
+      if ! command git add .; then
+        print -ru2 -- 'Error: Failed to stage changes.'
         return 1
       fi
       ;;
 
     tree)
-      eza --tree --icons=always "$cfg_dir"
+      _cfg_enter_checkout || return
+      eza --tree --icons=always .
       ;;
 
     "")
@@ -196,7 +189,7 @@ cfg() {
       return 1
       ;;
   esac
-}
+)
 
 # Autocompletion for cfg.
 _cfg_completion() {

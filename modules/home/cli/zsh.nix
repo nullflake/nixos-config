@@ -36,11 +36,14 @@ let
     '') zshFiles}
   '';
 
-  # Source checked store paths instead of embedding file contents in the config.
+  /*
+    Source the checked scripts from the store. Pass flakeDir separately so
+    cfg can verify the checkout even if the shell overrides FLAKE.
+  */
   sourceLines = lib.concatMapStringsSep "\n" (
     file:
     "source ${checkedScripts}/${file}"
-    + lib.optionalString (file == "cfg.zsh") " --cfg-checkout ${lib.escapeShellArg flakeDir}"
+    + lib.optionalString (file == "cfgCheckout.zsh") " --cfg-checkout ${lib.escapeShellArg flakeDir}"
   ) zshFiles;
 in
 {

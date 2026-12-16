@@ -1,27 +1,9 @@
 {
-  config,
   lib,
-  osConfig,
   pkgs,
   ...
 }:
 let
-  inherit (import ../../lib/places.nix { inherit config lib; }) menuPlaces;
-  luciole = lib.getExe osConfig.programs.luciole.package;
-  placesMenu = (pkgs.formats.toml { }).generate "context-menu-places.toml" {
-    items = [
-      {
-        label = "Places";
-        submenu = map (place: {
-          inherit (place) label;
-          command = [
-            luciole
-            place.uri
-          ];
-        }) menuPlaces;
-      }
-    ];
-  };
   build = import ../../lib/contextMenuBuild.nix { inherit pkgs; };
   contextMenu = pkgs.stdenv.mkDerivation (
     build
@@ -65,9 +47,5 @@ in
     contextMenuActions
   ];
   # Keep the menu definition and the commands it calls in the same Home Manager generation.
-  xdg.configFile."contextMenu/menu.toml".source = pkgs.runCommand "context-menu.toml" { } ''
-    cat ${placesMenu} > "$out"
-    printf '\n' >> "$out"
-    cat ${../../assets/contextMenu/menu.toml} >> "$out"
-  '';
+  xdg.configFile."contextMenu/menu.toml".source = ../../assets/contextMenu/menu.toml;
 }

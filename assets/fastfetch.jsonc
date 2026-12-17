@@ -74,10 +74,10 @@
     },
     "break",
     {
-      "type": "disk",
+      "type": "command",
       "key": "{$1}  Root FS Age",
-      "folders": "/",
-      "format": "{$2}{days} day(s)"
+      "text": "birth=$(stat -c %W /) && now=$(date +%s) || exit 1; if [ \"$birth\" -le 0 ]; then printf 'Unknown'; exit; fi; days=$(( (now - birth) / 86400 )); unit=days; if [ \"$days\" -eq 1 ]; then unit=day; fi; printf '%s %s' \"$days\" \"$unit\"",
+      "format": "{$2}{result}"
     },
     {
       "type": "uptime",

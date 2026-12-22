@@ -15,7 +15,6 @@
     proton-pass
 
     # Media & games
-    cava
     heroic
     photocraft
     spotify
@@ -55,7 +54,6 @@
     })
 
     # System & hardware
-    btop
     ddcutil
     evtest
     glib

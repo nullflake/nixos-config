@@ -241,7 +241,7 @@ mode = "dark"
 source = "custom"
 
     [theme.templates]
-    builtin_ids = [ "btop", "gtk3", "gtk4", "hyprland", "kitty", "luciole", "umbriel" ]
+    builtin_ids = [ "gtk3", "gtk4", "hyprland", "kitty", "luciole", "umbriel" ]
     community_ids = [ "discord", "micro", "heroiclauncher", "bat", "fzf", "yazi" ]
 
     [theme.templates.user.places]

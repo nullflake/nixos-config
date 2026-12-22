@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+import claude_pin
 from upstream import Upstream, release_revision, same_revision
 
 HELIUM_REPOSITORY = "imputnet/helium-linux"
@@ -166,22 +167,19 @@ def check_input(client, name, node):
     )
 
 
-def check_helium(client, directory):
-    with (directory / "pkgs/helium.json").open() as file:
-        current = json.load(file)["version"]
-    latest = client.release(HELIUM_REPOSITORY)["tag_name"]
+def compare_pin(name, current, latest):
     if not isinstance(current, str) or not current:
-        raise ValueError("missing Helium version")
+        raise ValueError(f"missing {name} version")
     if current == latest:
-        return Result("helium", "current", current)
+        return Result(name, "current", current)
     if all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", value) for value in (current, latest)):
         first, second = [
             tuple(map(int, value.split("."))) for value in (current, latest)
         ]
         width = max(len(first), len(second))
         if first + (0,) * (width - len(first)) > second + (0,) * (width - len(second)):
-            return Result("helium", "ahead", f"{current}; latest release is {latest}")
-    return Result("helium", "update", f"{current} -> {latest}")
+            return Result(name, "ahead", f"{current}; latest release is {latest}")
+    return Result(name, "update", f"{current} -> {latest}")
 
 
 CHECK_ERRORS = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
@@ -190,15 +188,23 @@ CHECK_ERRORS = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessE
 def collect_results(directory, client):
     with (directory / "flake.lock").open() as file:
         inputs = list(discover_inputs(json.load(file)))
-    inputs.append(("helium", None))
+    pins = {
+        "helium": (
+            directory / "pkgs/helium.json",
+            lambda: client.release(HELIUM_REPOSITORY)["tag_name"],
+        ),
+        "claude": (directory / claude_pin.PIN, claude_pin.latest_version),
+    }
+    inputs.extend((name, None) for name in pins)
     inputs.sort(key=lambda item: (item[0] != "nixpkgs", item[0].casefold()))
     for name, node in inputs:
         try:
-            result = (
-                check_helium(client, directory)
-                if node is None
-                else check_input(client, name, node)
-            )
+            if node is None:
+                path, latest = pins[name]
+                current = json.loads(path.read_text())["version"]
+                result = compare_pin(name, current, latest())
+            else:
+                result = check_input(client, name, node)
         except CHECK_ERRORS as error:
             result = Result(name, "unknown", str(error))
         yield result
@@ -262,7 +268,7 @@ def result_detail(result):
         return "revision differs" + (f"; {reason}" if reason else "")
     if result.status in {"update", "diverged"}:
         return detail.split("; ", 1)[0]
-    if result.status == "ahead" and result.name != "helium":
+    if result.status == "ahead" and result.name not in {"helium", "claude"}:
         return detail.split("; ", 1)[0]
     return detail
 
@@ -300,7 +306,7 @@ def report(directory, client, notification_icon=None, details=False):
         print(paint("─" * min(60, width), "muted"), flush=True)
 
     print(flush=True)
-    line("Sources: flake.lock and pkgs/helium.json", "muted")
+    line("Sources: flake.lock, pkgs/helium.json and pkgs/claude/source.json", "muted")
     labels = {
         "current": "current",
         "update": "update",

@@ -110,7 +110,7 @@ nixctl() {
       fi
       ;;
     rollback)
-      sudo nixos-rebuild switch --rollback
+      sudo nixos-rebuild switch --rollback && rehash
       ;;
     search)
       if [[ "$2" == "--options" ]]; then
@@ -141,7 +141,7 @@ nixctl() {
       fi
       ;;
     switch)
-      nh os switch
+      nh os switch && rehash
       ;;
     update)
       echo "Updating flake inputs..."
@@ -150,27 +150,30 @@ nixctl() {
         return 1
       fi
 
-      # Helium is pinned in pkgs/helium.json, outside flake.lock. A failed update
-      # is not fatal: the current pin keeps working.
+      # Refresh independent pins even if one upstream is unavailable.
       echo "Updating Helium pin..."
       if ! helium update; then
         echo "Warning: Helium update failed; continuing with the current pin." >&2
+      fi
+      echo "Updating Claude Code pin..."
+      if ! claude-pin; then
+        echo "Warning: Claude Code update failed; continuing with the current pin." >&2
       fi
 
       echo "Validating configuration (nix flake check)..."
       if ! nix flake check "$FLAKE" --no-build; then
         echo "Error: flake check failed. Not switching." >&2
-        echo "Run 'cfg diff' to review the flake.lock and pkgs/helium.json changes." >&2
+        echo "Run 'cfg diff' to review the flake.lock and package pin changes." >&2
         return 1
       fi
 
       echo "Building and switching..."
       local rc
       if nh os switch; then
-        :
+        rehash
       else
         rc=$?
-        echo "Error: switch failed (exit $rc). Run 'cfg diff' to review the flake.lock and pkgs/helium.json changes." >&2
+        echo "Error: switch failed (exit $rc). Run 'cfg diff' to review the flake.lock and package pin changes." >&2
         return $rc
       fi
       ;;

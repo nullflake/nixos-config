@@ -31,6 +31,7 @@ in
 {
   home.packages = [
     packageIndex
+    tools.claudePin
     tools.livecheck
     tools.upstream
   ];

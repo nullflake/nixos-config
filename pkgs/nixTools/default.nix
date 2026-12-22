@@ -6,6 +6,7 @@
   systemd,
   util-linux,
   git,
+  nix,
   libnotify,
   imagemagick,
   lib,
@@ -52,4 +53,5 @@ in
     libnotify
   ] "--notify-icon ${notificationIcon}" "";
   upstream = command "nix-upstream" "${scripts}/upstream.py" [ ] "" "";
+  claudePin = command "claude-pin" "${scripts}/claude_pin.py" [ nix ] "" "";
 }

@@ -57,7 +57,7 @@ sudo when needed.
 | Task | Subcommand | Effect |
 | --- | --- | --- |
 | Search packages | `search` | Searches published channel package metadata for a supplied query. |
-| Check updates | `livecheck` | Reports updates for flake inputs and the separate [Helium pin](pkgs/helium.json) without changing files. |
+| Check updates | `livecheck` | Reports updates for flake inputs and the separate [Helium](pkgs/helium.json) and [Claude Code](pkgs/claude/source.json) pins without changing files. |
 | Update and apply | `update` | Refreshes pins, evaluates the configuration, then builds and activates it. |
 | Apply local edits | `switch` | Builds and activates the current system and Home Manager configuration. |
 

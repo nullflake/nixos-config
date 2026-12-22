@@ -31,7 +31,7 @@
     # Development
     android-studio
     android-tools
-    claude-code
+    claude
     codex
     git
     just

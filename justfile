@@ -31,7 +31,7 @@ nixctl:
     @printf '%-34s : %s\n' "nixctl search --options <query> [--nixos | --home-manager]" "Search both option catalogs by default"
     @printf '%-34s : %s\n' "nixctl search --help" "Show all search options and examples"
     @printf '%-34s : %s\n' "nixctl switch" "Apply current configuration (nh os switch)"
-    @printf '%-34s : %s\n' "nixctl update" "Update flake inputs, try the Helium pin update, validate, then build and switch"
+    @printf '%-34s : %s\n' "nixctl update" "Update flake inputs, try Helium and Claude Code pins, validate, then build and switch"
     @printf '%-34s : %s\n' "nixctl verify" "Verify and repair the Nix store contents"
 
 # Flake repository & Git operations (cfg)
@@ -83,6 +83,7 @@ wm:
 misc:
     @echo "{{BOLD + WHITE}}Miscellaneous Utilities{{NORMAL}}"
     @printf '%-34s : %s\n' "copy [cfg|hypr|umb] [raw]" "Copy UTF-8 text from the current directory or files from a config preset"
+    @printf '%-34s : %s\n' "claude-pin [version]" "Pin Claude Code to the latest or a specified release"
     @printf '%-34s : %s\n' "helium [args]" "Launch Helium browser (arguments are passed through)"
     @printf '%-34s : %s\n' "helium version" "Compare local Helium version with upstream release"
     @printf '%-34s : %s\n' "helium update [version]" "Update version and hash in pkgs/helium.json"

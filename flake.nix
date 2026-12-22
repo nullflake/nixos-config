@@ -82,6 +82,7 @@
             {
               nixpkgs.overlays = [
                 (final: prev: {
+                  claude = prev.callPackage ./pkgs/claude { };
                   helium = prev.callPackage ./pkgs/helium.nix { };
 
                   yaruCustom = prev.callPackage ./pkgs/yaruCustom.nix {

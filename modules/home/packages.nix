@@ -32,6 +32,7 @@
     android-tools
     claude
     codex
+    gh
     git
     just
     python3

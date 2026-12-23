@@ -16,14 +16,15 @@ let
   device = toString cfg.device;
   button = toString cfg.button;
 
-  wpctl = lib.getExe' pkgs.wireplumber "wpctl";
-
   pttScript = pkgs.writeShellApplication {
     name = "ptt";
 
     runtimeInputs = [
       pkgs.coreutils
       pkgs.evtest
+      pkgs.gnugrep
+      pkgs.jq
+      pkgs.pipewire
       pkgs.util-linux
       pkgs.wireplumber
     ];
@@ -114,7 +115,7 @@ in
           Request mute after service exit, including failed starts.
           Use a one-second timeout because PipeWire may be unavailable.
         */
-        ExecStopPost = "-${pkgs.coreutils}/bin/timeout 1 ${wpctl} set-mute @DEFAULT_AUDIO_SOURCE@ 1";
+        ExecStopPost = "-${pkgs.coreutils}/bin/timeout 1 ${lib.getExe pttScript} --mute-all";
 
         TimeoutStopSec = "3s";
 

@@ -114,6 +114,6 @@ resolver and interface/VPN state.
   wait for configured mountpoints and encrypted containers to be unmounted.
   When encrypted containers are selected, unidentifiable VeraCrypt mounts also
   postpone backups.
-- **[PTT](modules/system/ptt/default.nix):** A user service starts the default microphone
-  muted and provides mouse-button push-to-talk. Device and button are set in
+- **[PTT](modules/system/ptt/default.nix):** A user service keeps microphones muted
+  and provides mouse-button push-to-talk for all of them. Device and button are set in
   the host's `internal.ptt`.

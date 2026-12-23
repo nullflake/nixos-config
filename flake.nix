@@ -23,6 +23,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    soluk = {
+      url = "github:nullflake/soluk";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     desktop-icons = {
       url = "github:nullflake/desktop-icons";
       flake = false;

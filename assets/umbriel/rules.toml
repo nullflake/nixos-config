@@ -76,6 +76,12 @@ match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
 default_floating = true
 default_floating_size_px = { width = 640, height = 500 }
 
+# Soluk - float
+[[window_rule]]
+match.app_id = "^soluk$"
+default_floating = true
+default_floating_size_px = { width = 1280, height = 900 }
+
 # Spotify - WS 4
 [[window_rule]]
 match.app_id = "^spotify$"

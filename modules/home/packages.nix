@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 {
   home.packages = with pkgs; [
     # Browsers
@@ -58,6 +58,7 @@
     evtest
     glib
     nvd
+    inputs.soluk.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     # Network
     ookla-speedtest

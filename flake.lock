@@ -144,7 +144,28 @@
         "nixpkgs": "nixpkgs_2",
         "noctalia": "noctalia",
         "noctalia-greeter": "noctalia-greeter",
+        "soluk": "soluk",
         "umbriel": "umbriel"
+      }
+    },
+    "soluk": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797984294,
+        "narHash": "sha256-3VbEyubXFleWKWMOVjuq7Gv7GIr9FH3zmwG9VvfWivE=",
+        "owner": "nullflake",
+        "repo": "soluk",
+        "rev": "c3e9b5e7ceebfe0a3d4dc7aa70cce3d6739b146c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nullflake",
+        "repo": "soluk",
+        "type": "github"
       }
     },
     "umbriel": {

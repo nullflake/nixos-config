@@ -7,6 +7,16 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    eksen = {
+      url = "github:nullflake/eksen";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    imge = {
+      url = "github:nullflake/imge";
+      flake = false;
+    };
+
     luciole.url = "github:noctalia-dev/luciole/cachix";
 
     noctalia = {
@@ -18,24 +28,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    umbriel = {
-      url = "git+https://github.com/noctalia-dev/umbriel";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     soluk = {
       url = "github:nullflake/soluk";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    eksen = {
-      url = "github:nullflake/eksen";
+    umbriel = {
+      url = "git+https://github.com/noctalia-dev/umbriel";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    imge = {
-      url = "github:nullflake/imge";
-      flake = false;
     };
   };
 

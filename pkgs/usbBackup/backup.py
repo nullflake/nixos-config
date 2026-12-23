@@ -27,7 +27,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 STAMP = "%d%m%Y_%H%M%S"
 LEGACY_STAMP = "%Y-%m-%dT%H-%M-%S.%fZ"
 BACKUP_INTERVAL = 24 * 60 * 60
-KEEP_SNAPSHOTS = 8
+KEEP_LATEST = 3
+KEEP_DAILY = 7
+KEEP_WEEKLY = 4
+KEEP_MONTHLY = 6
+KEEP_HALF_YEARLY = 4
 RETRY = 15 * 60
 STATE_VERSION = 3
 MANIFEST = ".backup-manifest.json"
@@ -495,14 +499,38 @@ def snapshot_sequence(path: Path) -> int | None:
     return value if type(value) is int and value > 0 else None
 
 
-def prune(destination: Path, pending: Path, newest: Path) -> list[str]:
+def retained_snapshots(
+    snapshots: Sequence[tuple[dt.datetime, Path]], timezone: dt.tzinfo
+) -> set[Path]:
+    """Select snapshots to keep from a newest-first list."""
+    kept = {path for _, path in snapshots[:KEEP_LATEST]}
+    dated = [(stamp.astimezone(timezone).date(), path) for stamp, path in snapshots]
+    tiers = (
+        (KEEP_DAILY, [(day.year, day.month, day.day) for day, _ in dated]),
+        (KEEP_WEEKLY, [day.isocalendar()[:2] for day, _ in dated]),
+        (KEEP_MONTHLY, [(day.year, day.month) for day, _ in dated]),
+        (KEEP_HALF_YEARLY, [(day.year, (day.month - 1) // 6) for day, _ in dated]),
+    )
+    for limit, periods in tiers:
+        # Count only periods with snapshots, so time without the drive attached
+        # does not expire old backups.
+        newest: dict[tuple[int, ...], Path] = {}
+        for period, (_, path) in zip(periods, dated, strict=True):
+            _ = newest.setdefault(period, path)
+        kept.update(list(newest.values())[:limit])
+    return kept
+
+
+def prune(
+    destination: Path, pending: Path, newest: Path, timezone: dt.tzinfo
+) -> list[str]:
     candidates = [
         path
         for path in destination.iterdir()
         if snapshot_name_time(path.name) is not None
     ]
     # The candidate count is an upper bound on the number of valid snapshots.
-    can_prune = len(candidates) > KEEP_SNAPSHOTS
+    can_prune = len(candidates) > KEEP_LATEST
     snapshots: list[tuple[int, dt.datetime, Path]] = []
     skipped: list[str] = []
     for path in candidates:
@@ -529,9 +557,13 @@ def prune(destination: Path, pending: Path, newest: Path) -> list[str]:
     snapshots.sort(
         key=lambda item: (item[2] == newest, *item), reverse=True
     )
-    for _, _, path in reversed(snapshots[KEEP_SNAPSHOTS:]):
-        _ = path.rename(pending)
-        remove_pending(pending)
+    kept = retained_snapshots(
+        [(stamp, path) for _, stamp, path in snapshots], timezone
+    )
+    for _, _, path in reversed(snapshots):
+        if path not in kept:
+            _ = path.rename(pending)
+            remove_pending(pending)
     return skipped
 
 
@@ -1042,7 +1074,9 @@ def run(settings: Settings, state_path: Path, force: bool) -> int:
             }
             save_state(state_path, state)
             try:
-                skipped = prune(snapshot.parent, pending, snapshot)
+                skipped = prune(
+                    snapshot.parent, pending, snapshot, settings.timezone
+                )
                 flush_volume()
             except InterruptedError:
                 raise

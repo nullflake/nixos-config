@@ -1,7 +1,7 @@
 # helium: manages the helium package in the Nix flake, otherwise launches the browser.
 #   helium                    -> launch the browser
 #   helium version            -> compare local version against the latest release
-#   helium update [version]   -> update version/hash in pkgs/helium.json
+#   helium update [version]   -> update version/hash in pkgs/helium/source.json
 #   helium <anything else>    -> forwarded to the browser as-is
 # To run the browser with these names, use: command helium version
 # Optional environment variables:
@@ -19,9 +19,9 @@ helium() {
 
   case "$1" in
     version)
-      local json_file="${FLAKE:+$FLAKE/pkgs/helium.json}"
+      local json_file="${FLAKE:+$FLAKE/pkgs/helium/source.json}"
       if [[ -z "$json_file" || ! -r "$json_file" ]]; then
-        echo "Error: \$FLAKE is unset or helium.json is not readable." >&2
+        echo "Error: \$FLAKE is unset or helium/source.json is not readable." >&2
         return 1
       fi
       if ! (( $+commands[jq] )); then
@@ -55,9 +55,9 @@ helium() {
       ;;
 
     update)
-      local json_file="${FLAKE:+$FLAKE/pkgs/helium.json}"
+      local json_file="${FLAKE:+$FLAKE/pkgs/helium/source.json}"
       if [[ -z "$json_file" || ! -w "$json_file" ]]; then
-        echo "Error: \$FLAKE is unset or helium.json is not writable." >&2
+        echo "Error: \$FLAKE is unset or helium/source.json is not writable." >&2
         return 1
       fi
 
@@ -191,7 +191,7 @@ helium() {
 _helium() {
   local -a subcommands=(
     'version:compare local version with latest release'
-    'update:update helium.json to latest or a given version'
+    'update:update helium/source.json to latest or a given version'
   )
 
   if (( CURRENT == 2 )); then

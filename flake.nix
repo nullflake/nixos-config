@@ -93,7 +93,7 @@
               nixpkgs.overlays = [
                 (final: prev: {
                   claude = prev.callPackage ./pkgs/claude { };
-                  helium = prev.callPackage ./pkgs/helium.nix { };
+                  helium = prev.callPackage ./pkgs/helium { };
 
                   yaruCustom = prev.callPackage ./pkgs/yaruCustom.nix {
                     desktop-icons-src = inputs.desktop-icons;

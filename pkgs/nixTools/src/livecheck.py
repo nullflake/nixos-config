@@ -190,7 +190,7 @@ def collect_results(directory, client):
         inputs = list(discover_inputs(json.load(file)))
     pins = {
         "helium": (
-            directory / "pkgs/helium.json",
+            directory / "pkgs/helium/source.json",
             lambda: client.release(HELIUM_REPOSITORY)["tag_name"],
         ),
         "claude": (directory / claude_pin.PIN, claude_pin.latest_version),
@@ -306,7 +306,7 @@ def report(directory, client, notification_icon=None, details=False):
         print(paint("─" * min(60, width), "muted"), flush=True)
 
     print(flush=True)
-    line("Sources: flake.lock, pkgs/helium.json and pkgs/claude/source.json", "muted")
+    line("Sources: flake.lock, pkgs/helium/source.json and pkgs/claude/source.json", "muted")
     labels = {
         "current": "current",
         "update": "update",

@@ -86,7 +86,7 @@ misc:
     @printf '%-34s : %s\n' "claude-pin [version]" "Pin Claude Code to the latest or a specified release"
     @printf '%-34s : %s\n' "helium [args]" "Launch Helium browser (arguments are passed through)"
     @printf '%-34s : %s\n' "helium version" "Compare local Helium version with upstream release"
-    @printf '%-34s : %s\n' "helium update [version]" "Update version and hash in pkgs/helium.json"
+    @printf '%-34s : %s\n' "helium update [version]" "Update version and hash in pkgs/helium/source.json"
     @printf '%-34s : %s\n' "vc mount <name>" "Mount ~/Private/<name>.hc"
     @printf '%-34s : %s\n' "vc unmount <name>" "Unmount ~/Private/<name>.hc"
     @printf '%-34s : %s\n' "fn [dir]" "List defined shell function names from *.zsh files"

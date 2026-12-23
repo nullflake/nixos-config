@@ -82,7 +82,7 @@ let
   pname = "helium";
 
   # Version and hash are maintained by helium update (scripts/zsh/helium.zsh).
-  sources = builtins.fromJSON (builtins.readFile ./helium.json);
+  sources = builtins.fromJSON (builtins.readFile ./source.json);
   version = sources.version;
 
   # Only the amd64 Debian package is packaged; `helium update` maintains the hash.

@@ -1,21 +1,5 @@
 {
   "nodes": {
-    "imge": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796926166,
-        "narHash": "sha256-4ZK55le6LOkf01T25xmwcnf7j2bL3yfymomO5hB+9uc=",
-        "owner": "nullflake",
-        "repo": "imge",
-        "rev": "70909204f5c973fc998152d9f65ddd1a890caa38",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nullflake",
-        "repo": "imge",
-        "type": "github"
-      }
-    },
     "eksen": {
       "inputs": {
         "nixpkgs": [
@@ -23,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798008719,
-        "narHash": "sha256-OHQf4jd5MapKAnC9kHwPFLN+oqFSetLThonNPDi1JkE=",
+        "lastModified": 1798042141,
+        "narHash": "sha256-hSa54eghFF0NZUGXgxOrtZmykrUeBnd0wILoEbPMoZQ=",
         "owner": "nullflake",
         "repo": "eksen",
-        "rev": "26b791fb861d1329c30f24c3829cecbe83f0a98a",
+        "rev": "844d721b187260b437544879e1338e3667b059b8",
         "type": "github"
       },
       "original": {
@@ -56,16 +40,32 @@
         "type": "github"
       }
     },
+    "imge": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796926166,
+        "narHash": "sha256-4ZK55le6LOkf01T25xmwcnf7j2bL3yfymomO5hB+9uc=",
+        "owner": "nullflake",
+        "repo": "imge",
+        "rev": "70909204f5c973fc998152d9f65ddd1a890caa38",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nullflake",
+        "repo": "imge",
+        "type": "github"
+      }
+    },
     "luciole": {
       "inputs": {
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797970222,
-        "narHash": "sha256-c3d3sPrJdvZdQvX9t0ldSsoyZvVbfnsw3Aw7dfHZaFY=",
+        "lastModified": 1798043135,
+        "narHash": "sha256-aU5Gz9E1keEGevjMBuPyAV3Gs4TUQPQ/M/R1M96xDUk=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "08f992f713962ef8c0be52b3f862d61692b17686",
+        "rev": "81344391387e336a35e6b92463f45e81f77ed20a",
         "type": "github"
       },
       "original": {
@@ -158,9 +158,9 @@
     },
     "root": {
       "inputs": {
-        "imge": "imge",
         "eksen": "eksen",
         "home-manager": "home-manager",
+        "imge": "imge",
         "luciole": "luciole",
         "nixpkgs": "nixpkgs_2",
         "noctalia": "noctalia",
@@ -176,11 +176,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798009132,
-        "narHash": "sha256-15UNCegkh9NJdBPl9xKBqSsyOK86MXmoTKXBXg8rbPU=",
+        "lastModified": 1798045522,
+        "narHash": "sha256-xSUEYImYi2ug6XsR1x9Io6sQGltzyrV0SVLref0HqHo=",
         "owner": "nullflake",
         "repo": "soluk",
-        "rev": "6dbc89fc81db274e6320f944e922f01da9a6f89b",
+        "rev": "054d056f53638f270867e89ef42f30249d129cec",
         "type": "github"
       },
       "original": {

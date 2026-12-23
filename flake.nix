@@ -28,6 +28,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    eksen = {
+      url = "github:nullflake/eksen";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     desktop-icons = {
       url = "github:nullflake/desktop-icons";
       flake = false;

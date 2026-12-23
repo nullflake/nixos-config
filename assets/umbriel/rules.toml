@@ -1,3 +1,9 @@
+# Eksen - float
+[[window_rule]]
+match.app_id = "^eksen$"
+default_floating = true
+default_floating_size_px = { width = 960, height = 620 }
+
 # GNOME Calculator - float
 [[window_rule]]
 match.app_id = "^org.gnome.Calculator$"

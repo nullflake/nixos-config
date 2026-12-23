@@ -16,6 +16,26 @@
         "type": "github"
       }
     },
+    "eksen": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798008719,
+        "narHash": "sha256-OHQf4jd5MapKAnC9kHwPFLN+oqFSetLThonNPDi1JkE=",
+        "owner": "nullflake",
+        "repo": "eksen",
+        "rev": "26b791fb861d1329c30f24c3829cecbe83f0a98a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nullflake",
+        "repo": "eksen",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -139,6 +159,7 @@
     "root": {
       "inputs": {
         "desktop-icons": "desktop-icons",
+        "eksen": "eksen",
         "home-manager": "home-manager",
         "luciole": "luciole",
         "nixpkgs": "nixpkgs_2",

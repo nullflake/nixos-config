@@ -33,8 +33,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    desktop-icons = {
-      url = "github:nullflake/desktop-icons";
+    imge = {
+      url = "github:nullflake/imge";
       flake = false;
     };
   };
@@ -96,7 +96,7 @@
                   helium = prev.callPackage ./pkgs/helium { };
 
                   yaruCustom = prev.callPackage ./pkgs/yaruCustom.nix {
-                    desktop-icons-src = inputs.desktop-icons;
+                    imge-src = inputs.imge;
                   };
                 })
               ];

@@ -1,18 +1,18 @@
 {
   "nodes": {
-    "desktop-icons": {
+    "imge": {
       "flake": false,
       "locked": {
         "lastModified": 1796926166,
         "narHash": "sha256-4ZK55le6LOkf01T25xmwcnf7j2bL3yfymomO5hB+9uc=",
         "owner": "nullflake",
-        "repo": "desktop-icons",
+        "repo": "imge",
         "rev": "70909204f5c973fc998152d9f65ddd1a890caa38",
         "type": "github"
       },
       "original": {
         "owner": "nullflake",
-        "repo": "desktop-icons",
+        "repo": "imge",
         "type": "github"
       }
     },
@@ -158,7 +158,7 @@
     },
     "root": {
       "inputs": {
-        "desktop-icons": "desktop-icons",
+        "imge": "imge",
         "eksen": "eksen",
         "home-manager": "home-manager",
         "luciole": "luciole",

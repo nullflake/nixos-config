@@ -1,6 +1,6 @@
 {
   stdenvNoCC,
-  desktop-icons-src,
+  imge-src,
   yaru-theme,
 }:
 
@@ -18,9 +18,9 @@ stdenvNoCC.mkDerivation {
       local root="$out/share/icons/$theme"
 
       mkdir -p "$root/apps/scalable" "$root/places/scalable"
-      find -L "${desktop-icons-src}/icons/applications" -maxdepth 1 \
+      find -L "${imge-src}/icons/applications" -maxdepth 1 \
         -type f -name '*.svg' -exec cp -t "$root/apps/scalable" -- {} +
-      cp "${desktop-icons-src}/icons/places/ratio/$mode/"*.svg "$root/places/scalable/"
+      cp "${imge-src}/icons/places/ratio/$mode/"*.svg "$root/places/scalable/"
       # GIO asks for inode-directory before folder for ordinary directories.
       ln -s folder.svg "$root/places/scalable/inode-directory.svg"
 
@@ -49,7 +49,7 @@ stdenvNoCC.mkDerivation {
 
     installTheme light Yaru-Custom Yaru-blue
     installTheme dark Yaru-Custom-Dark Yaru-blue-dark
-    install -Dm644 "${desktop-icons-src}/LICENSES/GPL-3.0-only.txt" \
+    install -Dm644 "${imge-src}/LICENSES/GPL-3.0-only.txt" \
       "$out/share/licenses/yaru-custom/GPL-3.0-only.txt"
 
     runHook postInstall

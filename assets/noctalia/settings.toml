@@ -262,6 +262,10 @@ source = "custom"
     input_path = "templates/contextMenu.toml.in"
     output_path = "$XDG_CONFIG_HOME/contextMenu/colors.toml"
 
+    [theme.templates.user.soluk]
+    input_path = "templates/soluk.toml.in"
+    output_path = "$XDG_CONFIG_HOME/soluk/colors.toml"
+
 [wallpaper]
 directory = "~/Pictures/Wallpapers"
 transition = [ "disc", "honeycomb", "pixel", "stripes", "wipe" ]

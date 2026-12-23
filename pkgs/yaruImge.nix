@@ -5,7 +5,7 @@
 }:
 
 stdenvNoCC.mkDerivation {
-  pname = "yaru-custom";
+  pname = "yaru-imge";
   version = "1.0.0";
 
   dontUnpack = true;
@@ -47,10 +47,10 @@ stdenvNoCC.mkDerivation {
     EOF
     }
 
-    installTheme light Yaru-Custom Yaru-blue
-    installTheme dark Yaru-Custom-Dark Yaru-blue-dark
+    installTheme light Yaru-Imge Yaru-blue
+    installTheme dark Yaru-Imge-Dark Yaru-blue-dark
     install -Dm644 "${imge-src}/LICENSES/GPL-3.0-only.txt" \
-      "$out/share/licenses/yaru-custom/GPL-3.0-only.txt"
+      "$out/share/licenses/yaru-imge/GPL-3.0-only.txt"
 
     runHook postInstall
   '';

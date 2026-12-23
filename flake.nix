@@ -95,7 +95,7 @@
                   claude = prev.callPackage ./pkgs/claude { };
                   helium = prev.callPackage ./pkgs/helium { };
 
-                  yaruCustom = prev.callPackage ./pkgs/yaruCustom.nix {
+                  yaruImge = prev.callPackage ./pkgs/yaruImge.nix {
                     imge-src = inputs.imge;
                   };
                 })

@@ -23,8 +23,8 @@
     };
 
     iconTheme = {
-      name = "Yaru-Custom-Dark";
-      package = pkgs.yaruCustom;
+      name = "Yaru-Imge-Dark";
+      package = pkgs.yaruImge;
     };
 
     font = {

@@ -10,8 +10,8 @@ let
   inherit (import ../../lib/places.nix { inherit config lib; }) customFolderIcons;
   applyPlacesTheme = pkgs.writeShellScript "noctalia-places-theme" ''
     case "$1" in
-      light) theme=Yaru-Custom ;;
-      dark) theme=Yaru-Custom-Dark ;;
+      light) theme=Yaru-Imge ;;
+      dark) theme=Yaru-Imge-Dark ;;
       *) exit 2 ;;
     esac
 

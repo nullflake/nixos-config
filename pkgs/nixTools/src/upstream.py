@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 
 NIXOS_HOSTS = frozenset({"channels.nixos.org", "releases.nixos.org"})
-NIXOS_CHANNELS = {"unstable": "nixos-unstable", "stable": "nixos-26.05"}
+NIXOS_CHANNELS = {"unstable": "nixos-unstable", "stable": "nixos-26.11"}
 CATALOG_RELEASE = re.compile(r"\.([0-9a-f]{7,40})/(packages|options)\.json\.br$")
 MAX_JSON_BYTES = 4 * 1024 * 1024
 

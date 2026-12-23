@@ -20,7 +20,7 @@ nixctl:
     @printf '%-34s : %s\n' "nixctl rollback" "Switch back to the previous generation"
     @printf '%-34s : %s\n' "nixctl search <query>" "Search top-level packages + kdePackages locally (--limit N)"
     @printf '%-34s : %s\n' "  --all" "Search the entire package index"
-    @printf '%-34s : %s\n' "  --stable" "Search stable (nixos-26.05) instead of the default unstable"
+    @printf '%-34s : %s\n' "  --stable" "Search stable (nixos-26.11) instead of the default unstable"
     @printf '%-34s : %s\n' "  --details" "Show package blocks with homepage and Nixpkgs source links"
     @printf '%-34s : %s\n' "  --set <set>" "Restrict search to a package set (e.g. python313Packages)"
     @printf '%-34s : %s\n' "  --top-level" "Search only top-level packages (--all/--set/--top-level are exclusive)"

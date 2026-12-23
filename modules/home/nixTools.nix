@@ -23,7 +23,7 @@ let
       arguments = "";
     };
     "package-search-refresh-stable@" = {
-      label = "nixos-26.05";
+      label = "nixos-26.11";
       arguments = " --stable";
     };
   };

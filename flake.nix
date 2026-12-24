@@ -17,6 +17,11 @@
       flake = false;
     };
 
+    koru = {
+      url = "github:nullflake/koru";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     luciole.url = "github:noctalia-dev/luciole/cachix";
 
     noctalia = {

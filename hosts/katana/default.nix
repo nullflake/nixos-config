@@ -1,7 +1,7 @@
 let
   username = "nullflake";
   vcDirectory = "Private";
-  vcBackupMountPoint = "${vcDirectory}/auth";
+  vcBackupMountPoint = "~/${vcDirectory}/auth";
   vcBackupContainer = "${vcBackupMountPoint}.hc";
 in
 {
@@ -12,7 +12,6 @@ in
     ./hardware.nix
 
     ../../modules/system/audio.nix
-    ../../modules/system/backup.nix
     ../../modules/system/bluetooth.nix
     ../../modules/system/boot.nix
     ../../modules/system/ddcutil.nix
@@ -42,22 +41,11 @@ in
   ];
 
   configuration =
-    { pkgs, ... }:
+    { inputs, pkgs, ... }:
     {
-      internal = {
-        backup = {
-          label = "Backup";
-          # The Helium bookmarks and Obsidian vault are intentionally backed up
-          # as unencrypted files on the USB drive.
-          paths = [
-            ".config/net.imput.helium/Default/Bookmarks"
-            vcBackupContainer
-            "Documents/Obsidian"
-          ];
-          unmountedPaths = [ vcBackupMountPoint ];
-          containerPaths = [ vcBackupContainer ];
-        };
+      imports = [ inputs.koru.nixosModules.default ];
 
+      internal = {
         greeter.backend = "noctalia";
 
         homeAssistant = {
@@ -94,6 +82,40 @@ in
       home-manager.users.${username} = {
         imports = [ ./home.nix ];
         internal.veracrypt.directory = vcDirectory;
+      };
+
+      services.koru = {
+        enable = true;
+        user = username;
+
+        # The Helium bookmarks and Obsidian vault are intentionally backed up
+        # as unencrypted files on the USB drive.
+        sources = {
+          auth = {
+            path = vcBackupContainer;
+            container = true;
+            mountPoint = vcBackupMountPoint;
+            targets = [ "usb" ];
+          };
+          helium = {
+            path = "~/.config/net.imput.helium/Default/Bookmarks";
+            targets = [ "usb" ];
+          };
+          obsidian = {
+            path = "~/Documents/Obsidian";
+            targets = [ "usb" ];
+          };
+        };
+
+        targets = {
+          usb = {
+            type = "volume";
+            label = "Backup";
+            directory = "katana/nullflake";
+            intervalHours = 24;
+            warnAfterDays = 3;
+          };
+        };
       };
 
       system.stateVersion = "26.05";

@@ -104,17 +104,18 @@ resolver and interface/VPN state.
 
 ## Automatic services
 
-- **[USB backup](modules/system/backup.nix):** A mounted volume labelled
-  `Backup` triggers verified snapshots of selected home paths, repeating every
-  24 hours while mounted and retaining the latest three verified snapshots plus
-  the newest from each of the last 7 days, 4 weeks, 6 months, and 4 half-years
-  with backups, plus any snapshots that fail verification. Helium bookmarks and
-  the Obsidian vault are intentionally backed up as unencrypted files on the
-  USB drive.
-  Sources and mount exclusions are set in the host's `internal.backup`. Backups
-  wait for configured mountpoints and encrypted containers to be unmounted.
-  When encrypted containers are selected, unidentifiable VeraCrypt mounts also
-  postpone backups.
+- **[USB backup](hosts/katana/default.nix):** Once `koru run` has made the
+  first backup on it, a mounted volume labelled `Backup` triggers verified
+  snapshots of selected home paths, checking for changes every 24 hours while
+  mounted and retaining, for each source, the latest three verified snapshots
+  plus the newest from each of the last 7 days, 4 weeks, 6 months, and 4
+  half-years with backups, plus any snapshots that fail verification. Helium
+  bookmarks and the Obsidian vault are intentionally backed up as unencrypted
+  files on the USB drive.
+  Sources and mount exclusions are set in the host's `services.koru`. A source
+  waits for its configured mountpoint and encrypted container to be unmounted
+  while the others are backed up. Unidentifiable VeraCrypt mounts also postpone
+  encrypted containers.
 - **[PTT](modules/system/ptt/default.nix):** A user service keeps microphones muted
   and provides mouse-button push-to-talk for all of them. Device and button are set in
   the host's `internal.ptt`.

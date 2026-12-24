@@ -56,6 +56,26 @@
         "type": "github"
       }
     },
+    "koru": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798096888,
+        "narHash": "sha256-VkvX04QqEBPYcyeMhjbyokR5x3LJfHCBmMkcOCY8Gpo=",
+        "owner": "nullflake",
+        "repo": "koru",
+        "rev": "61887ab7c4794acf667f0d996c8d65ee570326bb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nullflake",
+        "repo": "koru",
+        "type": "github"
+      }
+    },
     "luciole": {
       "inputs": {
         "nixpkgs": "nixpkgs"
@@ -161,6 +181,7 @@
         "eksen": "eksen",
         "home-manager": "home-manager",
         "imge": "imge",
+        "koru": "koru",
         "luciole": "luciole",
         "nixpkgs": "nixpkgs_2",
         "noctalia": "noctalia",

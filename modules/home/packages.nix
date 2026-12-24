@@ -3,7 +3,10 @@
   home.packages = with pkgs; [
     # Browsers
     brave-origin
-    helium
+    (helium.override {
+      # Chromium leaves VA-API off on NVIDIA; the driver is set up in nvidia.nix
+      flags = [ "--enable-features=VaapiOnNvidiaGPUs" ];
+    })
     tor-browser
 
     # Communication

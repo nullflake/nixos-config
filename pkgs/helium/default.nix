@@ -2,173 +2,83 @@
   lib,
   stdenv,
   fetchurl,
+  autoPatchelfHook,
   dpkg,
-  patchelf,
+  makeShellWrapper,
+  versionCheckHook,
   wrapGAppsHook3,
-  makeWrapper,
+  writableTmpDirAsHomeHook,
 
-  # Desktop integration
+  # Linked libraries
+  alsa-lib,
+  at-spi2-core,
+  cairo,
+  cups,
+  dbus,
+  expat,
   glib,
-  gsettings-desktop-schemas,
+  libgbm,
+  libx11,
+  libxcb,
+  libxcomposite,
+  libxdamage,
+  libxext,
+  libxfixes,
+  libxkbcommon,
+  libxrandr,
+  nspr,
+  nss,
+  pango,
+  systemdLibs,
+
+  # Libraries loaded at runtime
   gtk3,
   gtk4,
-  adwaita-icon-theme,
-
-  # Chromium security and runtime
-  nss,
-  nspr,
-  expat,
-  zlib,
-  libxml2,
-  libuuid,
-  libkrb5,
-  snappy,
-
-  # Graphics
-  libGL,
-  libgbm,
-  libdrm,
-  libxkbcommon,
-  libX11,
-  libXcomposite,
-  libXdamage,
-  libXext,
-  libXfixes,
-  libXrandr,
-  libXrender,
-  libxcb,
-  libxshmfence,
-  libXi,
-  libXcursor,
-  libXft,
-  libXScrnSaver,
-  libXtst,
-  libSM,
-  libICE,
-  libXt,
-
-  # Audio and video
-  alsa-lib,
-  ffmpeg,
+  libglvnd,
+  libpulseaudio,
   libva,
+  libxcursor,
+  pciutils,
   pipewire,
-
-  # Wayland and system integration
-  wayland,
+  speechd-minimal,
   vulkan-loader,
-  dbus,
-  cups,
-  udev,
-  systemd,
+  wayland,
 
-  # GTK rendering
-  pango,
-  cairo,
-  gdk-pixbuf,
-  atk,
-  at-spi2-atk,
-  at-spi2-core,
-  freetype,
-  fontconfig,
-
-  # Runtime command-line utilities
+  # Desktop integration
+  gsettings-desktop-schemas,
   xdg-utils,
-  coreutils,
 
   flags ? [ ],
 }:
-
 let
-  pname = "helium";
-
   # Version and hash are maintained by helium update (scripts/zsh/helium.zsh).
-  sources = builtins.fromJSON (builtins.readFile ./source.json);
-  version = sources.version;
+  inherit (lib.importJSON ./source.json) version hash;
+
+  # Opened with dlopen, so autoPatchelfHook cannot detect a missing entry.
+  dlopenLibs = [
+    gtk3
+    gtk4
+    libglvnd
+    libpulseaudio
+    libva
+    libxcb
+    libxcursor
+    pciutils
+    pipewire
+    speechd-minimal
+    vulkan-loader
+    wayland
+  ];
+in
+stdenv.mkDerivation {
+  pname = "helium";
+  inherit version;
 
   # Only the amd64 Debian package is packaged; `helium update` maintains the hash.
   src = fetchurl {
     url = "https://github.com/imputnet/helium-linux/releases/download/${version}/helium-bin_${version}-1_amd64.deb";
-    hash = sources.hash;
+    inherit hash;
   };
-
-  inherit (lib) makeLibraryPath makeSearchPathOutput;
-
-  runtimeLibs = [
-    # Graphics and GPU acceleration
-    libGL
-    libgbm
-    libdrm
-    libxkbcommon
-    libX11
-    libXcomposite
-    libXdamage
-    libXext
-    libXfixes
-    libXrandr
-    libXrender
-    libxcb
-    libxshmfence
-    libXi
-    libXcursor
-    libXft
-    libXScrnSaver
-    libXtst
-    libSM
-    libICE
-    libXt
-
-    # Audio and video
-    alsa-lib
-    ffmpeg
-    libva
-    pipewire
-
-    # Wayland
-    wayland
-    vulkan-loader
-
-    # GTK and desktop rendering
-    glib
-    gtk3
-    gtk4
-    pango
-    cairo
-    gdk-pixbuf
-    atk
-    at-spi2-atk
-    at-spi2-core
-
-    # Font and text rendering
-    freetype
-    fontconfig
-
-    # Chromium runtime and security
-    nss
-    nspr
-    expat
-    zlib
-    libxml2
-    libuuid
-    libkrb5
-    snappy
-
-    # Desktop and system services
-    dbus
-    cups
-    udev
-    systemd
-  ];
-
-  runtimeLibPath =
-    makeLibraryPath runtimeLibs
-    + lib.optionalString stdenv.hostPlatform.is64bit (
-      ":" + makeSearchPathOutput "lib" "lib64" runtimeLibs
-    )
-    + ":$out/opt/helium";
-
-in
-stdenv.mkDerivation {
-  inherit pname version src;
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -176,152 +86,83 @@ stdenv.mkDerivation {
   dontConfigure = true;
   dontBuild = true;
   dontStrip = true;
-  dontPatchELF = true;
+  # The launcher is wrapped by hand in postFixup.
+  dontWrapGApps = true;
 
   nativeBuildInputs = [
+    autoPatchelfHook
     dpkg
-    patchelf
+    makeShellWrapper
     wrapGAppsHook3
-    makeWrapper
   ];
 
   buildInputs = [
+    alsa-lib
+    at-spi2-core
+    cairo
+    cups
+    dbus
+    expat
     glib
     gsettings-desktop-schemas
     gtk3
-    gtk4
-    adwaita-icon-theme
+    libgbm
+    libx11
+    libxcb
+    libxcomposite
+    libxdamage
+    libxext
+    libxfixes
+    libxkbcommon
+    libxrandr
+    nspr
+    nss
+    pango
+    stdenv.cc.cc.lib
+    systemdLibs
   ];
 
-  unpackPhase = ''
-    runHook preUnpack
-
-    ar x "$src"
-    tar -xf data.tar.xz
-
-    runHook postUnpack
-  '';
+  appendRunpaths = [ (lib.makeLibraryPath dlopenLibs) ];
 
   installPhase = ''
     runHook preInstall
 
-    mkdir -p "$out/bin" "$out/opt" "$out/share"
+    mkdir -p "$out/bin"
+    cp -r opt usr/share "$out"
 
-    # Install upstream Helium application.
-    cp -r opt/helium "$out/opt/helium"
-    cp -r usr/share/* "$out/share/"
+    # Unused here: WebDriver, Qt theming, and files replaced by this package.
+    rm -f "$out/opt/helium/"{chromedriver,libqt5_shim.so,libqt6_shim.so}
+    rm -f "$out/opt/helium/"{apparmor.cfg,helium.desktop,helium-wrapper}
 
-    # Patch main Chromium executable.
-    patchelf \
-      --set-interpreter "$(cat "$NIX_CC/nix-support/dynamic-linker")" \
-      --set-rpath "${runtimeLibPath}" \
-      "$out/opt/helium/chrome"
+    # The Nixpkgs loader also searches the NixOS driver directory.
+    ln -sf "${lib.getLib vulkan-loader}/lib/libvulkan.so.1" "$out/opt/helium/libvulkan.so.1"
 
-    # Crashpad is a separate ELF executable and needs the same runtime setup.
-    if [ -f "$out/opt/helium/helium_crashpad_handler" ]; then
-      patchelf \
-        --set-interpreter "$(cat "$NIX_CC/nix-support/dynamic-linker")" \
-        --set-rpath "${runtimeLibPath}" \
-        "$out/opt/helium/helium_crashpad_handler"
-    fi
-
-    # Patch bundled ANGLE EGL/GLES libraries.
-    for lib in \
-      "$out/opt/helium/libEGL.so" \
-      "$out/opt/helium/libGLESv2.so"
-    do
-      if [ -f "$lib" ]; then
-        patchelf \
-          --set-rpath "${runtimeLibPath}" \
-          "$lib"
-      fi
-    done
-
-    # Preserve the upstream launcher when available.
-    if [ -f "$out/opt/helium/helium-wrapper" ]; then
-      substituteInPlace "$out/opt/helium/helium-wrapper" \
-        --replace-fail \
-          '$HERE/helium' \
-          "$out/opt/helium/chrome"
-
-      ln -s "$out/opt/helium/helium-wrapper" "$out/bin/helium"
-    else
-      # Fallback for future upstream releases without helium-wrapper.
-      makeWrapper "$out/opt/helium/chrome" "$out/bin/helium"
-    fi
-
-    # Restore XDG tool paths expected by upstream integration scripts.
-    ln -sf "${xdg-utils}/bin/xdg-mime" "$out/opt/helium/xdg-mime"
-    ln -sf "${xdg-utils}/bin/xdg-settings" "$out/opt/helium/xdg-settings"
-
-    # Install all available upstream icons.
-    for size in 16 24 32 48 64 128 256; do
-      icon="$out/opt/helium/product_logo_''${size}.png"
-      if [ -f "$icon" ]; then
-        mkdir -p "$out/share/icons/hicolor/''${size}x''${size}/apps"
-        ln -sf \
-          "$icon" \
-          "$out/share/icons/hicolor/''${size}x''${size}/apps/helium.png"
-      fi
-    done
-
-    # Fallback when only the base product logo is available.
-    if [ ! -e "$out/share/icons/hicolor/256x256/apps/helium.png" ] \
-      && [ -f "$out/opt/helium/product_logo.png" ]; then
-      mkdir -p "$out/share/icons/hicolor/256x256/apps"
-      ln -sf \
-        "$out/opt/helium/product_logo.png" \
-        "$out/share/icons/hicolor/256x256/apps/helium.png"
-    fi
-
-    # Point the desktop entry to the Nix launcher.
-    if [ -f "$out/share/applications/helium.desktop" ]; then
-      substituteInPlace "$out/share/applications/helium.desktop" \
-        --replace-fail \
-          'Exec=helium' \
-          "Exec=$out/bin/helium"
-    fi
-
-    # Patch GNOME default-application metadata when provided upstream.
-    if [ -d "$out/share/gnome-control-center/default-apps" ]; then
-      for xml in "$out/share/gnome-control-center/default-apps/"*.xml; do
-        if [ -f "$xml" ]; then
-          substituteInPlace "$xml" \
-            --replace-fail \
-              "/opt/helium" \
-              "$out/opt/helium"
-        fi
-      done
-    fi
+    substituteInPlace "$out/share/applications/helium.desktop" \
+      --replace-fail 'Exec=helium' "Exec=$out/bin/helium"
 
     runHook postInstall
   '';
 
-  preFixup = ''
-    gappsWrapperArgs+=(
-      --prefix LD_LIBRARY_PATH : "${runtimeLibPath}"
-      --prefix PATH : "${
-        lib.makeBinPath [
-          xdg-utils
-          coreutils
-        ]
-      }"
-      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto}}"
-      --set-default CHROME_VERSION_EXTRA nix
-      ${lib.concatMapStringsSep "\n " (flag: "--add-flags ${lib.escapeShellArg flag}") flags}
-    )
+  # Replaces the upstream helium-wrapper, which exports LD_LIBRARY_PATH to every
+  # application opened from the browser. The libraries are found through RUNPATH.
+  # CHROME_WRAPPER is a command name so that generated launchers survive updates.
+  postFixup = ''
+    makeShellWrapper "$out/opt/helium/helium" "$out/bin/helium" \
+      "''${gappsWrapperArgs[@]}" \
+      --set CHROME_WRAPPER helium \
+      --set CHROME_VERSION_EXTRA NixOS \
+      --suffix PATH : "${lib.makeBinPath [ xdg-utils ]}" \
+      --add-flags ${lib.escapeShellArg (lib.escapeShellArgs flags)}
   '';
 
-  # Verify that the patched launcher and dynamic linker work in the build sandbox.
-  doInstallCheck = stdenv.hostPlatform.isLinux;
-
-  installCheckPhase = ''
-    runHook preInstallCheck
-
-    "$out/bin/helium" --version
-
-    runHook postInstallCheck
-  '';
+  # Run the patched browser and check that it reports the pinned version.
+  doInstallCheck = true;
+  nativeInstallCheckInputs = [
+    versionCheckHook
+    writableTmpDirAsHomeHook
+  ];
+  versionCheckKeepEnvironment = [ "HOME" ];
+  versionCheckProgramArg = "--version";
 
   meta = {
     homepage = "https://helium.computer";

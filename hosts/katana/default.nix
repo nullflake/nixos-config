@@ -3,6 +3,12 @@ let
   vcDirectory = "Private";
   vcBackupMountPoint = "~/${vcDirectory}/auth";
   vcBackupContainer = "${vcBackupMountPoint}.hc";
+
+  /*
+    LAN control must stay enabled on the bulb.
+    Reserve its IP in the router's DHCP settings.
+  */
+  lampAddress = "192.168.1.100";
 in
 {
   system = "x86_64-linux";
@@ -51,12 +57,8 @@ in
         greeter.backend = "noctalia";
 
         homeAssistant = {
-          /*
-            LAN control must stay enabled on the bulb.
-            Reserve its IP in the router's DHCP settings.
-          */
           devices = {
-            "192.168.1.100" = {
+            ${lampAddress} = {
               name = "Mi Led Bulb";
             };
           };
@@ -79,6 +81,7 @@ in
       home-manager.users.${username} = {
         imports = [ ./home.nix ];
         internal.veracrypt.directory = vcDirectory;
+        internal.lamp.address = lampAddress;
       };
 
       services.koru = {

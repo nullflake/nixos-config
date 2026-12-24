@@ -14,6 +14,7 @@
     ../../modules/home/contextMenu
     ../../modules/home/environment.nix
     ../../modules/home/kitty.nix
+    ../../modules/home/lamp.nix
     ../../modules/home/luciole.nix
     ../../modules/home/mangohud.nix
     ../../modules/home/mpv.nix

@@ -116,6 +116,6 @@ resolver and interface/VPN state.
   waits for its configured mountpoint and encrypted container to be unmounted
   while the others are backed up. Unidentifiable VeraCrypt mounts also postpone
   encrypted containers.
-- **[PTT](modules/system/ptt/default.nix):** A user service keeps microphones muted
+- **[PTT](hosts/katana/default.nix):** A user service keeps microphones muted
   and provides mouse-button push-to-talk for all of them. Device and button are set in
-  the host's `internal.ptt`.
+  the host's `services.susku`.

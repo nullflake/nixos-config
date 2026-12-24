@@ -27,7 +27,6 @@ in
     ../../modules/system/nh.nix
     ../../modules/system/nix.nix
     ../../modules/system/nvidia.nix
-    ../../modules/system/ptt
     ../../modules/system/security.nix
     ../../modules/system/shell.nix
     ../../modules/system/steam.nix
@@ -43,7 +42,10 @@ in
   configuration =
     { inputs, pkgs, ... }:
     {
-      imports = [ inputs.koru.nixosModules.default ];
+      imports = [
+        inputs.koru.nixosModules.default
+        inputs.susku.nixosModules.default
+      ];
 
       internal = {
         greeter.backend = "noctalia";
@@ -58,11 +60,6 @@ in
               name = "Mi Led Bulb";
             };
           };
-        };
-
-        ptt = {
-          device = "/dev/input/by-id/usb-Logitech_Gaming_Mouse_G502_0D7C36763738-event-mouse";
-          button = 276;
         };
 
         theme.cursor = {
@@ -116,6 +113,16 @@ in
             warnAfterDays = 3;
           };
         };
+      };
+
+      services.susku = {
+        enable = true;
+        buttons = [
+          {
+            device = "/dev/input/by-id/usb-Logitech_Gaming_Mouse_G502_0D7C36763738-event-mouse";
+            key = "BTN_EXTRA";
+          }
+        ];
       };
 
       system.stateVersion = "26.05";

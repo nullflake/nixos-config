@@ -187,6 +187,7 @@
         "noctalia": "noctalia",
         "noctalia-greeter": "noctalia-greeter",
         "soluk": "soluk",
+        "susku": "susku",
         "umbriel": "umbriel"
       }
     },
@@ -207,6 +208,26 @@
       "original": {
         "owner": "nullflake",
         "repo": "soluk",
+        "type": "github"
+      }
+    },
+    "susku": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798136465,
+        "narHash": "sha256-9xv/zDZM/NjK15C4mPzcUzix0gTfxl6ZKdV54XZfLHI=",
+        "owner": "nullflake",
+        "repo": "susku",
+        "rev": "d0acad1b5ede2a4c7e5738d90703feb6c5730c33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nullflake",
+        "repo": "susku",
         "type": "github"
       }
     },

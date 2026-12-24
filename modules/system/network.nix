@@ -13,13 +13,7 @@
   ];
   networking.networkmanager.dns = "none";
 
-  /*
-    Avahi is disabled to limit system-level mDNS hostname announcements.
-    When Home Assistant is enabled, its own zeroconf can still announce
-    the instance on the LAN via default_config, independently of Avahi.
-    Its module separately blocks non-loopback TCP access to port 8123;
-    that restriction does not disable discovery or announcements.
-  */
+  # Avahi is disabled to limit system-level mDNS hostname announcements.
   services.avahi.enable = false;
 
   services.dnscrypt-proxy = {

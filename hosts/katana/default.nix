@@ -24,7 +24,6 @@ in
     ../../modules/system/diskServices.nix
     ../../modules/system/fonts.nix
     ../../modules/system/greeter.nix
-    ../../modules/system/homeAssistant.nix
     ../../modules/system/locale.nix
     ../../modules/system/localsend.nix
     ../../modules/system/luciole.nix
@@ -55,14 +54,6 @@ in
 
       internal = {
         greeter.backend = "noctalia";
-
-        homeAssistant = {
-          devices = {
-            ${lampAddress} = {
-              name = "Mi Led Bulb";
-            };
-          };
-        };
 
         theme.cursor = {
           name = "Bibata-Modern-Classic";

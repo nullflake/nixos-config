@@ -10,16 +10,20 @@
 #include <vector>
 
 struct MenuItem {
-    enum class Kind { disabled, command, submenu, source, countryCode };
+    enum class Kind { disabled, command, submenu, source, countryCode, adjust };
 
     std::string label;
     Kind kind = Kind::disabled;
     std::vector<std::string> arguments;
     std::vector<MenuItem> children;
     std::vector<std::string> statusSource;
+    int statusInterval = 0;
     std::string statusKey;
     std::optional<std::pair<std::string, std::string>> visibleWhen;
     bool keepParentOpen = false;
+    int step = 0;
+    int minimum = 0;
+    int maximum = 0;
 };
 
 using MenuStatus = std::unordered_map<std::string, std::string>;

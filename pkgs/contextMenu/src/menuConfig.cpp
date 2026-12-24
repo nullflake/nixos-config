@@ -22,6 +22,7 @@ struct ActionField {
 constexpr std::array actionFields{
     ActionField{"command", MenuItem::Kind::command},
     ActionField{"country_code", MenuItem::Kind::countryCode},
+    ActionField{"adjust", MenuItem::Kind::adjust},
     ActionField{"submenu", MenuItem::Kind::submenu},
     ActionField{"source", MenuItem::Kind::source},
 };
@@ -90,6 +91,19 @@ std::vector<MenuItem> tomlItems(const toml::array* entries, bool hasStatusSource
             const auto values = (*fields)[action->name].as_array();
             if (item.kind != MenuItem::Kind::submenu) item.arguments = tomlArguments(values);
         }
+        if (item.kind == MenuItem::Kind::adjust || fields->contains("step") || fields->contains("range")) {
+            const auto step = (*fields)["step"].value_exact<std::int64_t>();
+            const auto* range = (*fields)["range"].as_array();
+            const auto minimum = range && range->size() == 2 ? range->get(0)->value_exact<std::int64_t>() : std::nullopt;
+            const auto maximum = minimum ? range->get(1)->value_exact<std::int64_t>() : std::nullopt;
+            if (item.kind != MenuItem::Kind::adjust || item.statusKey.empty() || !step || *step < 1 || *step > 10000
+                || !maximum || *minimum < 0 || *minimum >= *maximum || *maximum > 99999) {
+                throw std::runtime_error("adjust requires a status_key, a step from 1 to 10000, and an ascending range within 0 to 99999");
+            }
+            item.step = static_cast<int>(*step);
+            item.minimum = static_cast<int>(*minimum);
+            item.maximum = static_cast<int>(*maximum);
+        }
         if (fields->contains("visible_when")) {
             const auto* condition = (*fields)["visible_when"].as_table();
             const auto key = condition ? (*condition)["key"].value<std::string>() : std::nullopt;
@@ -104,6 +118,13 @@ std::vector<MenuItem> tomlItems(const toml::array* entries, bool hasStatusSource
         if (const auto source = (*fields)["status_source"]) {
             if (item.kind != MenuItem::Kind::submenu) throw std::runtime_error("status_source requires a submenu");
             item.statusSource = tomlArguments(source.as_array());
+        }
+        if (const auto option = (*fields)["status_interval"]) {
+            const auto seconds = option.value_exact<std::int64_t>();
+            if (item.statusSource.empty() || !seconds || *seconds < 1 || *seconds > 3600) {
+                throw std::runtime_error("status_interval requires a status_source and 1 to 3600 seconds");
+            }
+            item.statusInterval = static_cast<int>(*seconds);
         }
         if (item.kind == MenuItem::Kind::submenu) {
             item.children = tomlItems((*fields)["submenu"].as_array(), hasStatusSource || !item.statusSource.empty());
@@ -130,6 +151,7 @@ std::vector<MenuItem> jsonItems(const Json& entries) {
         item.label = label(entry.at("label").get<std::string>());
         if (const auto* action = findAction([&](auto key) { return entry.contains(key); })) {
             item.kind = action->kind;
+            if (item.kind == MenuItem::Kind::adjust) throw std::runtime_error("Menu sources cannot contain adjust items");
             const auto& values = entry.at(action->name);
             if (item.kind == MenuItem::Kind::submenu) {
                 item.children = jsonItems(values);

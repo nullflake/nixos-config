@@ -18,7 +18,8 @@ _lamp_completion() {
   elif (( CURRENT == 3 )); then
     case "$words[2]" in
       bright) compadd -- 10 25 40 70 100 +10 -10 ;;
-      temp) compadd -- 1700 2700 4000 6500 ;;
+      temp) compadd -- 1700 2700 4000 6500 +400 -400 ;;
+      status) compadd -- --json ;;
       color) compadd -- $colors ;;
     esac
   fi

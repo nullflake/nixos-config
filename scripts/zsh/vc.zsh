@@ -1,8 +1,10 @@
+# Mount and unmount VeraCrypt containers.
 vc() {
   local usage='Usage: vc <mount|unmount> <name>'
 
-  if (( $# == 0 )); then
+  if (( $# == 0 )) || [[ "$1" == -h || "$1" == --help ]]; then
     print -r -- "$usage"
+    print -r -- "Mount or unmount ${VC_DIRECTORY:-the container directory}/<name>.hc."
     return 0
   fi
 

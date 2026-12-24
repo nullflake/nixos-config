@@ -1,3 +1,4 @@
+# Stage, commit, rebase and push the current Git repository.
 ship() {
   emulate -L zsh
 

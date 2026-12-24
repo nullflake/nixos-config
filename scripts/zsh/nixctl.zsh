@@ -12,9 +12,35 @@ typeset -gA _nixctl_shortcuts=(
   v verify
 )
 
-nixctl() {
+_nixctl_usage() {
+  print -r -- 'Usage: nixctl <command> [arguments]
+n is an alias for nixctl.
 
-  case "$1" in
+Commands:
+  boot, b                     Build and set the next boot entry
+  clean, c                    Remove old generations, keeping 1
+  clean keep <N>              Remove old generations, keeping N
+  diff, d                     Compare packages with the previous generation
+  diff <gen>-<gen>            Compare packages between two generations
+  find, f <query> [-fzf]      Search store paths; -fzf picks one and opens it in Yazi
+  list, l                     List system generations
+  livecheck, lc [--details]   Check flake inputs and independent pins without updating
+  rollback, rb                Switch back to the previous generation
+  search, s <query>           Search packages (see nixctl search --help)
+  search --options <query>    Search NixOS and Home Manager options
+  search <--status | --logs> [--stable]
+                              Show the index refresh service status or recent logs
+  switch, sw                  Build and activate the current configuration
+  update, u                   Update flake inputs and pins, validate, build and switch
+  verify, v                   Verify and repair the Nix store'
+}
+
+# Manage the NixOS system, generations and package search (short: n).
+nixctl() {
+  local subcommand="${1-}"
+  subcommand="${_nixctl_shortcuts[$subcommand]:-$subcommand}"
+
+  case "$subcommand" in
     boot)
       nh os boot
       ;;
@@ -181,61 +207,33 @@ nixctl() {
       echo "Verifying and repairing nix store..."
       sudo nix-store --verify --check-contents --repair
       ;;
+    -h|--help)
+      _nixctl_usage
+      ;;
     *)
-      echo "Usage: nixctl <command> [arguments]"
-      echo ""
-      echo "Commands:"
-      echo "  boot"
-      echo "  clean | clean keep <N>"
-      echo "  diff"
-      echo "  find <query> [-fzf]"
-      echo "  list"
-      echo "  livecheck [--details]"
-      echo "    Check flake inputs and independent pins without updating"
-      echo "  rollback"
-      echo "  search <query> [--offline] [--stable] [--details] [--limit N] [--all | --set <set> | --top-level]"
-      echo "    Default scope: top-level packages + kdePackages"
-      echo "  search --options <query> [--nixos | --home-manager] [--stable] [--offline] [--details] [--limit N]"
-      echo "  search <--status | --logs> [--stable]"
-      echo "  switch"
-      echo "  update"
-      echo "  verify"
+      _nixctl_usage
       return 1
       ;;
   esac
 }
 
-n() {
-  if (( $# == 0 )); then
-    print -r -- 'Usage: n <command or shortcut> [arguments]'
-    print -r -- 'Shortcuts:'
+alias n=nixctl
+
+# Autocompletion for nixctl; Zsh expands the n alias before completing.
+_nixctl_completion() {
+  if (( CURRENT == 2 )); then
+    local -a commands
+    commands=("${(@ov)_nixctl_shortcuts}")
     local shortcut
     for shortcut in "${(@ok)_nixctl_shortcuts}"; do
-      printf '  n %-2s  %s\n' "$shortcut" "${_nixctl_shortcuts[$shortcut]}"
+      commands+=("$shortcut:${_nixctl_shortcuts[$shortcut]}")
     done
-    return 0
+    _describe 'nixctl command' commands
+    return $?
   fi
 
-  nixctl "${_nixctl_shortcuts[$1]:-$1}" "${@:2}"
-}
-
-# Autocompletion for nixctl and n
-_nixctl_completion() {
   local subcommand="$words[2]"
-  if [[ "$words[1]" == n ]]; then
-    if (( CURRENT == 2 )); then
-      local -a commands
-      commands=("${(@ov)_nixctl_shortcuts}")
-      local shortcut
-      for shortcut in "${(@ok)_nixctl_shortcuts}"; do
-        commands+=("$shortcut:${_nixctl_shortcuts[$shortcut]}")
-      done
-      _describe 'nixctl command' commands
-      return $?
-    fi
-    subcommand="${_nixctl_shortcuts[$subcommand]:-$subcommand}"
-  fi
-
+  subcommand="${_nixctl_shortcuts[$subcommand]:-$subcommand}"
   case "$subcommand" in
     clean)
       local -a clean_opts
@@ -274,9 +272,6 @@ _nixctl_completion() {
         fi
       fi
       ;;
-    *)
-      compadd -- "${(@ov)_nixctl_shortcuts}"
-      ;;
   esac
 }
-compdef _nixctl_completion nixctl n
+compdef _nixctl_completion nixctl

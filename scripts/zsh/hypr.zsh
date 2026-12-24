@@ -1,3 +1,4 @@
+# Manage the Hyprland configuration.
 hypr() {
   local hypr_dir="$HOME/.config/hypr"
   case "$1" in
@@ -21,14 +22,14 @@ hypr() {
       hyprctl clients
       ;;
     *)
-      echo "Usage: hypr <command> [arguments]"
-      echo ""
-      echo "Commands:"
-      echo "  edit"
-      echo "  tree"
-      echo "  copy [raw]"
-      echo "  reload"
-      echo "  clients"
+      print -r -- 'Usage: hypr <command> [arguments]
+
+Commands:
+  edit         Open the Hyprland config directory in Yazi
+  tree         Show the config directory as a tree
+  copy [raw]   Copy the *.lua files as a file, or as text with raw
+  reload       Reload the Hyprland configuration
+  clients      List active clients'
       ;;
   esac
 }

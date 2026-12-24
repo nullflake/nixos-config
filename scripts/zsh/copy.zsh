@@ -1,3 +1,4 @@
+# Copy text files from the current directory or a config preset.
 copy() (
   emulate -L zsh
   setopt pipe_fail

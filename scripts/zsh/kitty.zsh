@@ -1,3 +1,4 @@
+# Launch Kitty, or get and set its opacity with kitty opacity [value].
 kitty() {
   if [[ "$1" == "opacity" ]]; then
     local conf_dir="$HOME/.config/kitty"

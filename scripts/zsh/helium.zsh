@@ -13,6 +13,7 @@ _helium_release_json() {
   nix-upstream release imputnet/helium-linux "$@"
 }
 
+# Launch Helium, or manage its pin with helium version and helium update [version].
 helium() {
   emulate -L zsh
   setopt local_options pipe_fail

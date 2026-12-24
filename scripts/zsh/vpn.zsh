@@ -1,3 +1,4 @@
+# Control the Proton VPN connection.
 vpn() {
   case "$1" in
     up)
@@ -10,7 +11,12 @@ vpn() {
       protonvpn status
       ;;
     *)
-      echo "Usage: vpn up [COUNTRY] | vpn down | vpn status"
+      print -r -- 'Usage: vpn <command>
+
+Commands:
+  up [COUNTRY]   Connect to Proton VPN (default: CH)
+  down           Disconnect
+  status         Show the connection status'
       ;;
   esac
 }

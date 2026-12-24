@@ -1,3 +1,4 @@
+# Show the public IP, location, DNS resolver, interfaces and VPN state.
 network() {
   emulate -L zsh
 

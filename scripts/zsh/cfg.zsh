@@ -1,3 +1,21 @@
+_cfg_usage() {
+  print -r -- "Usage: cfg <command> [arguments]
+
+Commands:
+  copy [raw]        Copy visible files outside assets/images as a file, or as text with raw
+  discard           Discard uncommitted changes and untracked files
+  diff              Show staged and unstaged changes
+  edit              Open the repository in Yazi
+  fmt               Format all Nix files
+  log               Show the one-line commit history
+  rewind <commit>   Hard reset the branch to a commit and force-push it
+  ship              Format, stage, commit, rebase and push
+  status            Show the working tree status
+  track             Stage all changes
+  tree              Show the repository as a tree"
+}
+
+# Manage the NixOS configuration repository.
 cfg() (
   emulate -L zsh
 
@@ -171,21 +189,12 @@ cfg() (
       return 0
       ;;
 
+    -h|--help)
+      _cfg_usage
+      ;;
+
     *)
-      echo "Usage: cfg <command> [arguments]"
-      echo
-      echo "Commands:"
-      echo "  copy [raw]"
-      echo "  discard"
-      echo "  diff"
-      echo "  edit"
-      echo "  fmt"
-      echo "  log"
-      echo "  rewind <commit>"
-      echo "  ship"
-      echo "  status"
-      echo "  track"
-      echo "  tree"
+      _cfg_usage
       return 1
       ;;
   esac

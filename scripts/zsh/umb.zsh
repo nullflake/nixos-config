@@ -1,3 +1,4 @@
+# Manage the Umbriel configuration.
 umb() {
   local cfg_dir="$HOME/.config/umbriel"
 
@@ -31,16 +32,15 @@ umb() {
       ;;
 
     *)
-      echo "Usage: umb <command> [arguments]"
-      echo ""
-      echo "Commands:"
-      echo "  copy"
-      echo "  copy raw"
-      echo "  edit"
-      echo "  keybinds"
-      echo "  reload"
-      echo "  tree"
-      echo "  windows"
+      print -r -- 'Usage: umb <command> [arguments]
+
+Commands:
+  copy [raw]   Copy the *.toml files as a file, or as text with raw
+  edit         Open the Umbriel config directory in Yazi
+  keybinds     Open the keybindings cheatsheet
+  reload       Reload the Umbriel configuration
+  tree         Show the config directory as a tree
+  windows      List active windows'
       ;;
   esac
 }

@@ -1,3 +1,4 @@
+# Control the Zapret DPI bypass service.
 zapret() {
   case "$1" in
     up)
@@ -10,7 +11,12 @@ zapret() {
       systemctl status zapret-vpn-monitor.service zapret.service
       ;;
     *)
-      echo "Usage: zapret up | down | status"
+      print -r -- 'Usage: zapret <command>
+
+Commands:
+  up       Start the VPN guard, which controls Zapret automatically
+  down     Stop the guard and Zapret
+  status   Show the status of both services'
       ;;
   esac
 }

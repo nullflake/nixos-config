@@ -22,7 +22,7 @@ Commands:
   clean keep <N>              Remove old generations, keeping N
   diff, d                     Compare packages with the previous generation
   diff <gen>-<gen>            Compare packages between two generations
-  find, f <query> [-fzf]      Search store paths; -fzf picks one and opens it in Yazi
+  find, f <query> [--fzf]     Search store paths; --fzf picks one and opens it in Yazi
   list, l                     List system generations
   livecheck, lc [--details]   Check flake inputs and independent pins without updating
   rollback, rb                Switch back to the previous generation
@@ -112,15 +112,15 @@ nixctl() {
         "$profile-${current_gen}-link"
       ;;
     find)
-      if [ -z "$2" ]; then
-        echo "Usage: nixctl find <query> [-fzf]"
+      if [[ -z "$2" ]]; then
+        echo "Usage: nixctl find <query> [--fzf]"
         return 1
       fi
-      if [ "$3" = "-fzf" ] || [ "$2" = "-fzf" ]; then
+      if [[ "$3" == --fzf || "$2" == --fzf ]]; then
         local query="$2"
-        [ "$query" = "-fzf" ] && query="$3"
+        [[ "$query" == --fzf ]] && query="$3"
         local target=$(find /nix/store -maxdepth 1 -name "*$query*" | fzf)
-        [ -n "$target" ] && yazi "$target"
+        [[ -n "$target" ]] && yazi "$target"
       else
         find /nix/store -maxdepth 1 -name "*$2*"
       fi
@@ -242,8 +242,8 @@ _nixctl_completion() {
       ;;
     find)
       local -a find_opts
-      find_opts=(-fzf)
-      compadd $find_opts
+      find_opts=(--fzf)
+      compadd -- $find_opts
       ;;
     livecheck)
       [[ "$words[CURRENT-1]" == --flake ]] && { _files -/; return; }

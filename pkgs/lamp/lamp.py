@@ -116,8 +116,8 @@ def menuStatus(state):
     return {
         "power": "On",
         "brightness": f"{state['bright']}%",
-        # The lamp keeps its last white temperature while it shows a color.
-        "temperature": f"{state['ct']} K",
+        # The lamp still reports its last white temperature while it shows a color.
+        "temperature": f"{state['ct']} K" if state["color_mode"] == "2" else "Color",
     }
 
 

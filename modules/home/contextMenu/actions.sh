@@ -271,7 +271,7 @@ noctaliaAction() {
 lampAction() {
   local output
   if ! output=$(lamp "$@" </dev/null 2>&1); then
-    notify-send --app-name="Lamp" --urgency=critical -- "Lamp unavailable" "${output:0:600}" || :
+    notify-send --app-name="Lamp" --urgency=critical -- "Lamp request failed" "${output:0:600}" || :
     return 1
   fi
 }

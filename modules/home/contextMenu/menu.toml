@@ -65,16 +65,16 @@ status_source = ["lamp", "status", "--json"]
 status_interval = 5
 
     [[items.submenu]]
-    label = "Lamp"
+    label = "Light"
     submenu = [
-        { label = "Toggle Lamp", status_key = "power", command = ["context-menu-actions", "lamp", "toggle"], keep_parent_open = true },
+        { label = "Toggle Power", status_key = "power", command = ["context-menu-actions", "lamp", "toggle"], keep_parent_open = true },
         { label = "Brightness", status_key = "brightness", adjust = ["context-menu-actions", "lamp", "bright"], step = 10, range = [1, 100] },
     ]
 
     [[items.submenu]]
     label = "Color"
     submenu = [
-        { label = "Temperature", status_key = "temperature", adjust = ["context-menu-actions", "lamp", "temp"], step = 400, range = [1700, 6500] },
+        { label = "White Temperature", status_key = "temperature", adjust = ["context-menu-actions", "lamp", "temp"], step = 400, range = [1700, 6500] },
         { label = "Red", command = ["context-menu-actions", "lamp", "red"], keep_parent_open = true },
         { label = "Orange", command = ["context-menu-actions", "lamp", "orange"], keep_parent_open = true },
         { label = "Green", command = ["context-menu-actions", "lamp", "green"], keep_parent_open = true },

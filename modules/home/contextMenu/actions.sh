@@ -49,11 +49,10 @@ changeVpn() (
 )
 
 networkStatus() {
-  local connection="Unavailable" proton="Unavailable" zapret="Unavailable"
+  local proton="Unavailable" zapret="Unavailable"
   local connections units type state device name
-  local wired=false wireless=false other=false vpnActive=false protonConnected=false
+  local vpnActive=false protonConnected=false
   if connections=$(LC_ALL=C timeout 1s nmcli --terse --escape no --fields TYPE,STATE,DEVICE,NAME connection show --active 2>/dev/null); then
-    connection="Disconnected"
     proton="Disconnected"
     while IFS=: read -r type state device name; do
       case "$type" in
@@ -68,23 +67,8 @@ networkStatus() {
             esac
           fi
           ;;
-        *)
-          if [[ "$state" == activated && -n "$device" && "$device" != -- ]]; then
-            case "$type" in
-              ethernet|802-3-ethernet) wired=true ;;
-              wifi|802-11-wireless) wireless=true ;;
-              bridge|bond|vlan|gsm|cdma|pppoe) other=true ;;
-            esac
-          fi
-          ;;
       esac
     done <<< "$connections"
-    case "$wired:$wireless:$other" in
-      true:true:*) connection="Connected: Ethernet + Wi-Fi" ;;
-      true:false:*) connection="Connected: Ethernet" ;;
-      false:true:*) connection="Connected: Wi-Fi" ;;
-      false:false:true) connection="Connected" ;;
-    esac
   fi
 
   local runtime="${XDG_RUNTIME_DIR:-}" action timestamp
@@ -150,8 +134,8 @@ networkStatus() {
   fi
 
   # Every value is a fixed label selected above, never command output.
-  printf '{"connection":"%s","proton":"%s","zapret":"%s","proton_connected":"%s"}\n' \
-    "$connection" "$proton" "$zapret" "$protonConnected"
+  printf '{"proton":"%s","zapret":"%s","proton_connected":"%s"}\n' \
+    "$proton" "$zapret" "$protonConnected"
 }
 
 findSpeedTestServers() {

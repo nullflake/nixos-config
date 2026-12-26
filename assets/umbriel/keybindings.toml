@@ -63,7 +63,7 @@
 
 # shell
 "Mod+Space"  = "spawn noctalia msg panel-toggle launcher"
-"Mod+N"      = "spawn noctalia msg panel-toggle noctalia/notes:panel"
+"Mod+N"      = "spawn bitig"
 "Alt+Tab"    = "spawn noctalia msg window-switcher hold"
 "F10"        = "spawn noctalia msg theme-mode-toggle"
 

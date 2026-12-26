@@ -7,6 +7,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    bitig = {
+      url = "github:nullflake/bitig";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     eksen = {
       url = "github:nullflake/eksen";
       inputs.nixpkgs.follows = "nixpkgs";

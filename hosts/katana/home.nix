@@ -10,6 +10,7 @@
     ../../modules/home/yazi.nix
     ../../modules/home/zoxide.nix
     ../../modules/home/zsh.nix
+    ../../modules/home/bitig.nix
     ../../modules/home/desktopEntries.nix
     ../../modules/home/contextMenu
     ../../modules/home/environment.nix

@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "bitig": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798282801,
+        "narHash": "sha256-0Gz/CxiAHPaupkB0Iem+G5SKdH4U9pbo53/c0orPNA0=",
+        "owner": "nullflake",
+        "repo": "bitig",
+        "rev": "2ec825ecad23337bcd3fa064afce7d19f158cdf2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nullflake",
+        "repo": "bitig",
+        "type": "github"
+      }
+    },
     "eksen": {
       "inputs": {
         "nixpkgs": [
@@ -178,6 +198,7 @@
     },
     "root": {
       "inputs": {
+        "bitig": "bitig",
         "eksen": "eksen",
         "home-manager": "home-manager",
         "imge": "imge",

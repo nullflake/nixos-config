@@ -196,7 +196,7 @@ autoplay_recommendations = true
 search_language = "tr"
 
 [plugins]
-enabled = [ "noctalia/notes", "noctalia/screen_recorder", "noctalia/translator", "nullflake/youtube-explorer" ]
+enabled = [ "noctalia/screen_recorder", "noctalia/translator", "nullflake/youtube-explorer" ]
 
 [shell]
 polkit_agent = true
@@ -264,6 +264,10 @@ source = "custom"
     [theme.templates.user.soluk]
     input_path = "templates/soluk.toml.in"
     output_path = "$XDG_CONFIG_HOME/soluk/colors.toml"
+
+    [theme.templates.user.bitig]
+    input_path = "templates/bitig.toml.in"
+    output_path = "$XDG_CONFIG_HOME/bitig/colors.toml"
 
 [wallpaper]
 directory = "~/Pictures/Wallpapers"

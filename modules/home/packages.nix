@@ -62,6 +62,7 @@
     evtest
     glib
     nvd
+    inputs.bitig.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.eksen.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.soluk.packages.${pkgs.stdenv.hostPlatform.system}.default
 

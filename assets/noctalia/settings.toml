@@ -247,8 +247,7 @@ source = "custom"
     [theme.templates.user.places]
     input_path = "templates/places-mode"
     output_path = "$XDG_STATE_HOME/noctalia/places-mode"
-    post_hook = "@applyPlacesTheme@ {{ mode }}"
-    hook_async = false
+    post_hook = "@applyPlacesTheme@"
 
     [theme.templates.user.obsidian]
     input_path = "templates/obsidian.css"

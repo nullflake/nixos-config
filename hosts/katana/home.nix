@@ -18,7 +18,7 @@
     ../../modules/home/luciole.nix
     ../../modules/home/mangohud.nix
     ../../modules/home/mpv.nix
-    ../../modules/home/noctalia.nix
+    ../../modules/home/noctalia
     ../../modules/home/packages.nix
     ../../modules/home/gtkBookmarks.nix
     ../../modules/home/nixTools.nix

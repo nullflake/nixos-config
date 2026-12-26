@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  username,
   ...
 }:
 let
@@ -52,4 +53,7 @@ in
       lib.optionalString (desktop != "common") "${desktop}-"
     }portals.conf".source
   ) (lib.filterAttrs (_: preferences: preferences != { }) config.xdg.portal.config);
+
+  # The portal hides apps whose Exec command is not in its own PATH.
+  systemd.user.services.xdg-desktop-portal.path = [ "/etc/profiles/per-user/${username}" ];
 }

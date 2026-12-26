@@ -7,12 +7,13 @@
   --background-secondary:       {{colors.surface.dark.hex}};
   --background-secondary-alt:   {{colors.surface.dark.hex}};
   --background-modifier-border: {{colors.outline_variant.dark.hex}};
+  --background-modifier-border-hover: {{colors.outline.dark.hex}};
+  --background-modifier-border-focus: {{colors.primary.dark.rgba | set_alpha 0.5}};
   --background-modifier-form-field: {{colors.surface_container_lowest.dark.hex}};
-  --background-modifier-form-field-highlighted: {{colors.surface_container_low.dark.hex}};
-  --background-modifier-success: {{colors.primary.dark.rgba | set_alpha 0.15}};
-  --background-modifier-error:  {{colors.error.dark.rgba | set_alpha 0.15}};
+  --background-modifier-success: {{colors.terminal_normal_green.dark.hex}};
+  --background-modifier-error:  {{colors.error.dark.hex}};
   --background-modifier-error-rgb: {{colors.error.dark.rgb_csv}};
-  --background-modifier-error-hover: {{colors.error.dark.rgba | set_alpha 0.25}};
+  --background-modifier-error-hover: {{colors.error.dark.hex | lighten 5}};
   --background-modifier-cover:  {{colors.shadow.dark.rgba | set_alpha 0.6}};
 
   /* Text colors */
@@ -22,7 +23,7 @@
   --text-on-accent:             {{colors.on_primary.dark.hex}};
   --text-on-accent-inverted:    {{colors.primary.dark.hex}};
   --text-error:                 {{colors.error.dark.hex}};
-  --text-success:               {{colors.primary.dark.hex}};
+  --text-success:               {{colors.terminal_normal_green.dark.hex}};
   --text-selection:             {{colors.primary.dark.rgba | set_alpha 0.2}};
   --text-accent:                {{colors.primary.dark.hex}};
   --text-highlight-bg:          {{colors.tertiary.dark.rgba | set_alpha 0.25}};
@@ -32,18 +33,17 @@
   --interactive-hover:          {{colors.surface_container_high.dark.hex}};
   --interactive-accent:         {{colors.primary.dark.hex}};
   --interactive-accent-hover:   {{colors.primary.dark.hex | lighten 8}};
-  --interactive-accent-rgb:     {{colors.primary.dark.rgb_csv}};
-  --interactive-success:        {{colors.primary.dark.hex}};
 
   /* Scrollbar */
   --scrollbar-bg:               {{colors.surface.dark.hex}};
-  --scrollbar-thumb-bg:         {{colors.outline_variant.dark.rgba | set_alpha 1}};
-  --scrollbar-active-thumb-bg:  {{colors.outline.dark.rgba | set_alpha 1}};
+  --scrollbar-thumb-bg:         {{colors.outline_variant.dark.hex}};
+  --scrollbar-active-thumb-bg:  {{colors.outline.dark.hex}};
 
   /* Tab styling */
   --tab-text-color:             {{colors.on_surface_variant.dark.hex}};
   --tab-text-color-focused:     {{colors.on_surface.dark.hex}};
-  --tab-text-color-focused-active: {{colors.primary.dark.hex}};
+  --tab-text-color-focused-active: {{colors.on_surface.dark.hex}};
+  --tab-text-color-focused-active-current: {{colors.primary.dark.hex}};
   --tab-background-active:      {{colors.surface.dark.hex}};
   --tab-divider-color:          {{colors.outline_variant.dark.hex}};
 
@@ -78,10 +78,9 @@
   /* Links */
   --link-color:                 {{colors.primary.dark.hex}};
   --link-color-hover:           {{colors.primary.dark.hex | lighten 10}};
-  --link-decoration-color:      {{colors.primary.dark.rgba | set_alpha 0.4}};
   --link-external-color:        {{colors.tertiary.dark.hex}};
   --link-external-color-hover:  {{colors.tertiary.dark.hex | lighten 10}};
-  --link-unresolved-color:      {{colors.error.dark.rgba | set_alpha 0.7}};
+  --link-unresolved-color:      {{colors.error.dark.hex}};
 
   /* Code */
   --code-normal:                {{colors.secondary.dark.hex}};
@@ -97,14 +96,13 @@
   --checkbox-border-color:      {{colors.outline.dark.hex}};
 
   /* Graph view */
-  --graph-line:                 {{colors.outline_variant.dark.rgba | set_alpha 0.4}};
+  --graph-line:                 {{colors.outline_variant.dark.hex}};
   --graph-node:                 {{colors.primary.dark.hex}};
   --graph-node-focused:         {{colors.tertiary.dark.hex}};
   --graph-node-tag:             {{colors.secondary.dark.hex}};
-  --graph-node-attachment:      {{colors.tertiary.dark.hex}};
+  --graph-node-attachment:      {{colors.terminal_normal_yellow.dark.hex}};
 
   /* Vault name */
-  --vault-name-color:           {{colors.on_surface.dark.hex}};
 
   /* Indentation guide */
   --indentation-guide-color:    {{colors.outline_variant.dark.rgba | set_alpha 0.3}};
@@ -145,6 +143,24 @@
 
   /* List markers */
   --list-marker-color:          {{colors.primary.dark.rgba | set_alpha 0.7}};
+
+  /* Base palette: callouts, syntax highlighting, canvas, mermaid.
+     Palettes have no orange or pink, so both are mixed. */
+  --color-red:                  {{colors.terminal_normal_red.dark.hex}};
+  --color-red-rgb:              {{colors.terminal_normal_red.dark.rgb_csv}};
+  --color-orange:               color-mix(in oklch, var(--color-red), var(--color-yellow));
+  --color-yellow:               {{colors.terminal_normal_yellow.dark.hex}};
+  --color-green:                {{colors.terminal_normal_green.dark.hex}};
+  --color-green-rgb:            {{colors.terminal_normal_green.dark.rgb_csv}};
+  --color-cyan:                 {{colors.terminal_normal_cyan.dark.hex}};
+  --color-blue:                 {{colors.terminal_normal_blue.dark.hex}};
+  --color-purple:               {{colors.terminal_normal_magenta.dark.hex}};
+  --color-pink:                 color-mix(in oklch, var(--color-red), var(--color-purple));
+
+  /* Quote callout, canvas and footnotes */
+  --callout-quote:              {{colors.on_surface_variant.dark.hex}};
+  --canvas-dot-pattern:         {{colors.outline_variant.dark.hex}};
+  --footnote-ref-background-hover: {{colors.primary.dark.rgba | set_alpha 0.1}};
 }
 
 .theme-light {
@@ -154,12 +170,13 @@
   --background-secondary:       {{colors.surface.light.hex}};
   --background-secondary-alt:   {{colors.surface.light.hex}};
   --background-modifier-border: {{colors.outline_variant.light.hex}};
+  --background-modifier-border-hover: {{colors.outline.light.hex}};
+  --background-modifier-border-focus: {{colors.primary.light.rgba | set_alpha 0.5}};
   --background-modifier-form-field: {{colors.surface_container_lowest.light.hex}};
-  --background-modifier-form-field-highlighted: {{colors.surface_container_low.light.hex}};
-  --background-modifier-success: {{colors.primary.light.rgba | set_alpha 0.1}};
-  --background-modifier-error:  {{colors.error.light.rgba | set_alpha 0.1}};
+  --background-modifier-success: var(--color-green);
+  --background-modifier-error:  {{colors.error.light.hex}};
   --background-modifier-error-rgb: {{colors.error.light.rgb_csv}};
-  --background-modifier-error-hover: {{colors.error.light.rgba | set_alpha 0.2}};
+  --background-modifier-error-hover: {{colors.error.light.hex | darken 5}};
   --background-modifier-cover:  {{colors.shadow.light.rgba | set_alpha 0.4}};
 
   /* Text colors */
@@ -169,7 +186,7 @@
   --text-on-accent:             {{colors.on_primary.light.hex}};
   --text-on-accent-inverted:    {{colors.primary.light.hex}};
   --text-error:                 {{colors.error.light.hex}};
-  --text-success:               {{colors.primary.light.hex}};
+  --text-success:               var(--color-green);
   --text-selection:             {{colors.primary.light.rgba | set_alpha 0.15}};
   --text-accent:                {{colors.primary.light.hex}};
   --text-highlight-bg:          {{colors.tertiary.light.rgba | set_alpha 0.2}};
@@ -179,18 +196,17 @@
   --interactive-hover:          {{colors.surface_container_high.light.hex}};
   --interactive-accent:         {{colors.primary.light.hex}};
   --interactive-accent-hover:   {{colors.primary.light.hex | darken 5}};
-  --interactive-accent-rgb:     {{colors.primary.light.rgb_csv}};
-  --interactive-success:        {{colors.primary.light.hex}};
 
   /* Scrollbar */
   --scrollbar-bg:               {{colors.surface.light.hex}};
-  --scrollbar-thumb-bg:         {{colors.outline_variant.light.rgba | set_alpha 1}};
-  --scrollbar-active-thumb-bg:  {{colors.outline.light.rgba | set_alpha 1}};
+  --scrollbar-thumb-bg:         {{colors.outline_variant.light.hex}};
+  --scrollbar-active-thumb-bg:  {{colors.outline.light.hex}};
 
   /* Tab styling */
   --tab-text-color:             {{colors.on_surface_variant.light.hex}};
   --tab-text-color-focused:     {{colors.on_surface.light.hex}};
-  --tab-text-color-focused-active: {{colors.primary.light.hex}};
+  --tab-text-color-focused-active: {{colors.on_surface.light.hex}};
+  --tab-text-color-focused-active-current: {{colors.primary.light.hex}};
   --tab-background-active:      {{colors.surface.light.hex}};
   --tab-divider-color:          {{colors.outline_variant.light.hex}};
 
@@ -209,30 +225,29 @@
   --titlebar-text-color-focused: {{colors.on_surface.light.hex}};
 
   /* Tags */
-  --tag-color:                  {{colors.secondary.light.hex}};
+  --tag-color:                  color-mix(in oklab, {{colors.secondary.light.hex}} 55%, {{colors.on_surface.light.hex}});
   --tag-background:             {{colors.secondary.light.rgba | set_alpha 0.1}};
-  --tag-color-hover:            {{colors.secondary.light.hex | darken 8}};
+  --tag-color-hover:            color-mix(in oklab, {{colors.secondary.light.hex}} 45%, {{colors.on_surface.light.hex}});
   --tag-background-hover:       {{colors.secondary.light.rgba | set_alpha 0.18}};
 
   /* Headings */
   --h1-color:                   {{colors.primary.light.hex}};
   --h2-color:                   {{colors.primary.light.hex | lighten 3}};
-  --h3-color:                   {{colors.secondary.light.hex}};
-  --h4-color:                   {{colors.secondary.light.hex | lighten 3}};
-  --h5-color:                   {{colors.tertiary.light.hex}};
-  --h6-color:                   {{colors.tertiary.light.hex | lighten 3}};
+  --h3-color:                   color-mix(in oklab, {{colors.secondary.light.hex}} 70%, {{colors.on_surface.light.hex}});
+  --h4-color:                   color-mix(in oklab, {{colors.secondary.light.hex}} 60%, {{colors.on_surface.light.hex}});
+  --h5-color:                   color-mix(in oklab, {{colors.tertiary.light.hex}} 70%, {{colors.on_surface.light.hex}});
+  --h6-color:                   color-mix(in oklab, {{colors.tertiary.light.hex}} 60%, {{colors.on_surface.light.hex}});
 
   /* Links */
   --link-color:                 {{colors.primary.light.hex}};
   --link-color-hover:           {{colors.primary.light.hex | darken 8}};
-  --link-decoration-color:      {{colors.primary.light.rgba | set_alpha 0.4}};
-  --link-external-color:        {{colors.tertiary.light.hex}};
-  --link-external-color-hover:  {{colors.tertiary.light.hex | darken 8}};
-  --link-unresolved-color:      {{colors.error.light.rgba | set_alpha 0.7}};
+  --link-external-color:        color-mix(in oklab, {{colors.tertiary.light.hex}} 60%, {{colors.on_surface.light.hex}});
+  --link-external-color-hover:  color-mix(in oklab, {{colors.tertiary.light.hex}} 50%, {{colors.on_surface.light.hex}});
+  --link-unresolved-color:      {{colors.error.light.hex}};
 
   /* Code */
   --code-normal:                {{colors.on_surface.light.hex}};
-  --code-background:            {{colors.surface_container.light.hex}};
+  --code-background:            {{colors.surface_container_low.light.hex}};
   --code-comment:               {{colors.on_surface_variant.light.hex}};
 
   /* Blockquotes */
@@ -244,14 +259,13 @@
   --checkbox-border-color:      {{colors.outline.light.hex}};
 
   /* Graph view */
-  --graph-line:                 {{colors.outline_variant.light.rgba | set_alpha 0.4}};
+  --graph-line:                 {{colors.outline_variant.light.hex}};
   --graph-node:                 {{colors.primary.light.hex}};
   --graph-node-focused:         {{colors.tertiary.light.hex}};
   --graph-node-tag:             {{colors.secondary.light.hex}};
-  --graph-node-attachment:      {{colors.tertiary.light.hex}};
+  --graph-node-attachment:      {{colors.terminal_normal_yellow.light.hex}};
 
   /* Vault name */
-  --vault-name-color:           {{colors.on_surface.light.hex}};
 
   /* Indentation guide */
   --indentation-guide-color:    {{colors.outline_variant.light.rgba | set_alpha 0.3}};
@@ -292,49 +306,65 @@
 
   /* List markers */
   --list-marker-color:          {{colors.primary.light.rgba | set_alpha 0.7}};
+
+  /* Base palette: callouts, syntax highlighting, canvas, mermaid.
+     Palettes have no orange or pink, so both are mixed. Bright colors are
+     darkened with the text color to stay readable on a light background. */
+  --color-red:                  {{colors.terminal_normal_red.light.hex}};
+  --color-red-rgb:              {{colors.terminal_normal_red.light.rgb_csv}};
+  --color-orange:               color-mix(in oklch, var(--color-red), var(--color-yellow));
+  --color-yellow:               color-mix(in oklab, {{colors.terminal_normal_yellow.light.hex}} 60%, {{colors.on_surface.light.hex}});
+  --color-green:                color-mix(in oklab, {{colors.terminal_normal_green.light.hex}} 60%, {{colors.on_surface.light.hex}});
+  --color-green-rgb:            {{colors.terminal_normal_green.light.rgb_csv}};
+  --color-cyan:                 color-mix(in oklab, {{colors.terminal_normal_cyan.light.hex}} 60%, {{colors.on_surface.light.hex}});
+  --color-blue:                 {{colors.terminal_normal_blue.light.hex}};
+  --color-purple:               color-mix(in oklab, {{colors.terminal_normal_magenta.light.hex}} 60%, {{colors.on_surface.light.hex}});
+  --color-pink:                 color-mix(in oklch, var(--color-red), var(--color-purple));
+
+  /* Quote callout, canvas and footnotes */
+  --callout-quote:              {{colors.on_surface_variant.light.hex}};
+  --canvas-dot-pattern:         {{colors.outline_variant.light.hex}};
+  --footnote-ref-background-hover: {{colors.primary.light.rgba | set_alpha 0.1}};
 }
 
 /* UI overrides */
 
 /* Settings toggles */
-body .checkbox-container {
-  background-color: var(--background-modifier-border-hover) !important;
-  border-color: var(--background-modifier-border-hover) !important;
+body {
+  --toggle-thumb-color: var(--background-primary);
+  --toggle-thumb-shadow: 0 0 4px rgba(0, 0, 0, 0.3);
 }
 
-body .checkbox-container.is-enabled {
-  background-color: var(--interactive-success) !important;
-  border-color: var(--interactive-success) !important;
+/* Obsidian also uses the active item color in these places, but without the
+   active background behind it. */
+.search-result-file-title:not(.is-active) {
+  --nav-item-color-active: var(--text-muted);
 }
 
-body .checkbox-container::after {
-  background-color: var(--background-primary) !important;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.3) !important;
-}
-
-/* Search results */
-.workspace-leaf-content[data-type="search"] .search-result-file-title {
-  color: var(--text-muted) !important;
-}
-
-.workspace-leaf-content[data-type="search"] .search-result-file-title:hover {
-  color: var(--text-normal) !important;
+.tree-item-self.is-being-renamed:not(.is-active) {
+  --nav-item-color-active: var(--text-normal);
 }
 
 /* Navigation */
-.nav-file-title.is-active .nav-file-title-content,
-.tree-item-self.is-active .tree-item-inner {
-  color: var(--text-on-accent) !important;
-}
-
 .workspace-leaf-content[data-type="file-explorer"] {
-  --nav-item-background-selected: var(--nav-item-background-active);
-  --nav-item-color-selected: var(--nav-item-color-active);
+  --nav-item-background-selected: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+  --nav-item-color-selected: var(--text-normal);
   --nav-indentation-guide-color: var(--background-modifier-border);
 }
 
-.workspace-leaf-content[data-type="file-explorer"]
-.tree-item-self:is(.is-active, .is-selected) {
+.workspace-leaf-content[data-type="file-explorer"] .tree-item-self.is-selected:not(.is-active) {
+  --nav-collapse-icon-color: var(--text-muted);
+  --nav-collapse-icon-color-collapsed: var(--text-muted);
+  --nav-tag-color: var(--text-muted);
+}
+
+/* The open file stays solid when it is part of the selection */
+.workspace-leaf-content[data-type="file-explorer"] .tree-item-self.is-active {
+  --nav-item-background-selected: var(--nav-item-background-active);
+  --nav-item-color-selected: var(--nav-item-color-active);
+}
+
+.tree-item-self:is(.is-active, .mod-active) {
   --icon-color: var(--nav-item-color-active);
   --icon-opacity: 1;
   --nav-collapse-icon-color: var(--nav-item-color-active);
@@ -342,6 +372,15 @@ body .checkbox-container::after {
   --nav-tag-color: var(--nav-item-color-active);
   --nav-tag-color-hover: var(--nav-item-color-active);
   --nav-tag-color-active: var(--nav-item-color-active);
+}
+
+.tree-item-self:is(.is-active, .mod-active) .tree-item-flair {
+  color: inherit;
+}
+
+/* Uncolored canvas cards and arrows */
+body:is(.theme-dark, .theme-light) {
+  --canvas-color: var(--text-faint);
 }
 
 /* Canvas group labels */

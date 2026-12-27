@@ -10,6 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 
@@ -74,8 +75,10 @@ def github_http_error(error):
         )
     if code in {401, 403}:
         return ValueError(
-            f"GitHub access denied (HTTP {code}); check GITHUB_TOKEN and its permissions"
+            f"GitHub access denied (HTTP {code}); check GITHUB_TOKEN or gh auth status"
         )
+    if code == 422:
+        return ValueError("GitHub found no such revision (HTTP 422)")
     return ValueError(f"GitHub HTTP {code}")
 
 
@@ -147,8 +150,52 @@ def same_revision(first, second):
     )
 
 
+@dataclass
+class Commit:
+    revision: str
+    title: str
+    body: str
+    author: str
+    date: str
+
+
+def parse_commit(value):
+    try:
+        revision, commit = value["sha"], value["commit"]
+        title, _, body = commit["message"].strip().partition("\n")
+        author, date = commit["author"]["name"], commit["committer"]["date"][:10]
+    except (AttributeError, KeyError, TypeError):
+        raise ValueError("invalid GitHub commit") from None
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("missing GitHub commit SHA")
+    return Commit(revision, title.strip(), body.strip(), author, date)
+
+
+def gh_token():
+    """Read the GitHub CLI login, or return None to continue anonymously."""
+    try:
+        result = subprocess.run(
+            # A refresh rotates the stored login; interrupting one can lose it.
+            ["gh", "auth", "token", "--hostname", "github.com", "--no-refresh"],
+            capture_output=True,
+            check=False,
+            stdin=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    token = result.stdout.strip()
+    if result.returncode or not re.fullmatch(r"[A-Za-z0-9_]+", token):
+        return None
+    return token
+
+
 class Upstream:
-    def __init__(self):
+    def __init__(self, use_gh=False):
+        # Keep the token in memory so git and other child processes never get it.
+        self.token = os.environ.pop("GITHUB_TOKEN", None)
+        self.use_gh = use_gh
         # Only reuse queries during this invocation; no stale on-disk answers.
         self.answers = {}
         self.github_blocked = None
@@ -186,7 +233,10 @@ class Upstream:
                 "Accept": "application/vnd.github+json",
                 "User-Agent": "nixctl-livecheck",
             }
-            token = os.environ.get("GITHUB_TOKEN")
+            if not self.token and self.use_gh:
+                self.token = gh_token()
+                self.use_gh = False
+            token = self.token
             if token:
                 # HTTP libraries may include malformed header values in exceptions.
                 if not re.fullmatch(r"[A-Za-z0-9_]+", token):
@@ -249,6 +299,35 @@ class Upstream:
         ):
             raise ValueError("invalid GitHub comparison")
         return status, ahead, behind
+
+    def newest_commits(self, repository, current, latest, total, limit=100):
+        """Return up to limit commits missing from current, newest first."""
+        base = urllib.parse.quote(current, safe="")
+        head = urllib.parse.quote(latest, safe="")
+        commits = []
+        # Comparisons list the oldest commits first, so read from the last page.
+        page = max(1, -(-total // 100))
+        while page and len(commits) < min(total, limit):
+            value = self.github(
+                repository, f"compare/{base}...{head}?per_page=100&page={page}"
+            )
+            entries = value.get("commits")
+            if not isinstance(entries, list) or not entries:
+                raise ValueError("invalid GitHub commit list")
+            commits.extend(parse_commit(entry) for entry in reversed(entries))
+            page -= 1
+        return commits[:limit]
+
+    def commit(self, repository, revision):
+        """Return one commit with its line counts and changed files."""
+        value = self.github(repository, f"commits/{urllib.parse.quote(revision, safe='')}")
+        commit = parse_commit(value)
+        stats = value.get("stats") or {}
+        files = [
+            (file["filename"], file["additions"], file["deletions"])
+            for file in value.get("files") or []
+        ]
+        return commit, (stats.get("additions", 0), stats.get("deletions", 0)), files
 
     def release(self, repository, tag=None):
         endpoint = "latest" if not tag else "tags/" + urllib.parse.quote(tag, safe="")

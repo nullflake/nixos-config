@@ -25,6 +25,9 @@ Commands:
   find, f <query> [--fzf]     Search store paths; --fzf picks one and opens it in Yazi
   list, l                     List system generations
   livecheck, lc [--details]   Check flake inputs and independent pins without updating
+  livecheck <input> [--details]
+                              List new upstream commits; --details adds dates and messages
+  livecheck <input> <commit>  Show the message and changed files of one commit
   rollback, rb                Switch back to the previous generation
   search, s <query>           Search packages (see nixctl search --help)
   search --options <query>    Search NixOS and Home Manager options
@@ -247,6 +250,9 @@ _nixctl_completion() {
       ;;
     livecheck)
       [[ "$words[CURRENT-1]" == --flake ]] && { _files -/; return; }
+      if (( CURRENT == 3 )) || [[ CURRENT -eq 4 && "$words[3]" == --details ]]; then
+        compadd -- ${(f)"$(nixctl livecheck --list-inputs 2>/dev/null)"}
+      fi
       compadd -- --help --flake --details
       ;;
     search)

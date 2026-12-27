@@ -17,6 +17,7 @@ import claude_pin
 from upstream import Upstream, release_revision, same_revision
 
 HELIUM_REPOSITORY = "imputnet/helium-linux"
+PINS = ("helium", "claude")
 
 
 @dataclass
@@ -25,6 +26,8 @@ class Result:
     status: str
     detail: str
     compact: str | None = None
+    # Repository, locked revision, latest revision and missing commit count.
+    history: tuple[str, str, str, int] | None = None
 
 
 def discover_inputs(lock):
@@ -83,9 +86,15 @@ def compare_revision(client, name, repository, current, latest, target):
             return Result(
                 name, "changed", f"{transition}; commit count unavailable: {error}"
             )
+        history = (repository, current, latest, ahead)
         if relation == "ahead":
             unit = "commit" if ahead == 1 else "commits"
-            return Result(name, "update", f"{ahead} {unit} behind; {transition}")
+            return Result(
+                name,
+                "update",
+                f"{ahead} {unit} behind; {transition}",
+                history=history,
+            )
         if relation == "behind":
             unit = "commit" if behind == 1 else "commits"
             return Result(
@@ -96,6 +105,7 @@ def compare_revision(client, name, repository, current, latest, target):
                 name,
                 "diverged",
                 f"{ahead} upstream / {behind} local commits; {transition}",
+                history=history,
             )
         return Result(name, "current", f"{current[:12]} ({target})")
     return Result(
@@ -185,9 +195,16 @@ def compare_pin(name, current, latest):
 CHECK_ERRORS = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
 
 
-def collect_results(directory, client):
+def load_sources(directory):
+    """List flake inputs with their lock nodes, and pins with None."""
     with (directory / "flake.lock").open() as file:
         inputs = list(discover_inputs(json.load(file)))
+    inputs.extend((name, None) for name in PINS)
+    inputs.sort(key=lambda item: (item[0] != "nixpkgs", item[0].casefold()))
+    return inputs
+
+
+def collect_results(directory, client, only=None):
     pins = {
         "helium": (
             directory / "pkgs/helium/source.json",
@@ -195,9 +212,9 @@ def collect_results(directory, client):
         ),
         "claude": (directory / claude_pin.PIN, claude_pin.latest_version),
     }
-    inputs.extend((name, None) for name in pins)
-    inputs.sort(key=lambda item: (item[0] != "nixpkgs", item[0].casefold()))
-    for name, node in inputs:
+    for name, node in load_sources(directory):
+        if only is not None and name != only:
+            continue
         try:
             if node is None:
                 path, latest = pins[name]
@@ -268,20 +285,13 @@ def result_detail(result):
         return "revision differs" + (f"; {reason}" if reason else "")
     if result.status in {"update", "diverged"}:
         return detail.split("; ", 1)[0]
-    if result.status == "ahead" and result.name not in {"helium", "claude"}:
+    if result.status == "ahead" and result.name not in PINS:
         return detail.split("; ", 1)[0]
     return detail
 
 
-def report(directory, client, notification_icon=None, details=False):
-    results = []
-    width = max(1, shutil.get_terminal_size().columns)
-    use_color = (
-        sys.stdout.isatty()
-        and "NO_COLOR" not in os.environ
-        and os.environ.get("TERM") != "dumb"
-    )
-    styles = {
+class Terminal:
+    STYLES = {
         "muted": "90",
         "current": "32",
         "update": "1;33",
@@ -294,38 +304,38 @@ def report(directory, client, notification_icon=None, details=False):
         "command": "36",
     }
 
-    def paint(value, style=None):
-        return f"\033[{styles[style]}m{value}\033[0m" if use_color and style else value
+    def __init__(self):
+        self.width = max(1, shutil.get_terminal_size().columns)
+        self.use_color = (
+            sys.stdout.isatty()
+            and "NO_COLOR" not in os.environ
+            and os.environ.get("TERM") != "dumb"
+        )
 
-    def line(value, style=None, indent=0):
-        padding = " " * min(indent, width - 1)
-        for part in textwrap.wrap(clean(value), width=max(1, width - len(padding))):
-            print(padding + paint(part, style), flush=True)
+    def paint(self, value, style=None):
+        if self.use_color and style:
+            return f"\033[{self.STYLES[style]}m{value}\033[0m"
+        return value
 
-    def divider():
-        print(paint("─" * min(60, width), "muted"), flush=True)
+    def line(self, value, style=None, indent=0):
+        padding = " " * min(indent, self.width - 1)
+        for part in textwrap.wrap(
+            clean(value), width=max(1, self.width - len(padding))
+        ):
+            print(padding + self.paint(part, style), flush=True)
 
-    print(flush=True)
-    line("Sources: flake.lock, pkgs/helium/source.json and pkgs/claude/source.json", "muted")
-    labels = {
-        "current": "current",
-        "update": "update",
-        "changed": "changed",
-        "unknown": "failed",
-        "diverged": "diverged",
-        "ahead": "ahead",
-        "pinned": "pinned",
-        "local": "local",
-    }
-    for result in collect_results(directory, client):
-        results.append(result)
+    def divider(self):
+        print(self.paint("─" * min(60, self.width), "muted"), flush=True)
+
+    def result(self, result, details=False):
+        width = self.width
         name = clean(result.name)
         detail = result_detail(result)
-        label = labels[result.status]
+        label = "failed" if result.status == "unknown" else result.status
         name_width = max(16, len(name))
         heading_width = name_width + 2 + 8
         if heading_width <= width:
-            heading = f"{name:<{name_width}}  {paint(f'{label:<8}', result.status)}"
+            heading = f"{name:<{name_width}}  {self.paint(f'{label:<8}', result.status)}"
             lines = textwrap.wrap(detail, width=max(1, width - heading_width - 2))
             if detail and heading_width + 3 <= width:
                 print(f"{heading}  {lines[0]}", flush=True)
@@ -333,13 +343,14 @@ def report(directory, client, notification_icon=None, details=False):
                     print(" " * (heading_width + 2) + continuation, flush=True)
             else:
                 print(
-                    f"{name:<{name_width}}  {paint(label, result.status)}", flush=True
+                    f"{name:<{name_width}}  {self.paint(label, result.status)}",
+                    flush=True,
                 )
-                line(detail, indent=2)
+                self.line(detail, indent=2)
         else:
-            line(name)
-            line(label, result.status, indent=2)
-            line(detail, indent=2)
+            self.line(name)
+            self.line(label, result.status, indent=2)
+            self.line(detail, indent=2)
         if details:
             expanded = clean(result.detail).replace(" -> ", " → ")
             if expanded != detail:
@@ -349,7 +360,105 @@ def report(directory, client, notification_icon=None, details=False):
                     "ahead",
                 } and expanded.startswith(detail + "; "):
                     expanded = expanded[len(detail) + 2 :]
-                line(expanded, "muted", indent=2)
+                self.line(expanded, "muted", indent=2)
+
+    def commit_title(self, commit, indent=0):
+        revision = commit.revision[:7]
+        column = indent + len(revision) + 2
+        lines = textwrap.wrap(clean(commit.title), width=max(20, self.width - column))
+        print(
+            f"{' ' * indent}{self.paint(revision, 'update')}  {lines[0] if lines else ''}",
+            flush=True,
+        )
+        for continuation in lines[1:]:
+            print(" " * column + continuation, flush=True)
+
+    def body(self, value, indent=0):
+        """Print a commit message body, keeping its line breaks and indentation."""
+        for source in value.splitlines():
+            text = "".join(
+                c if c.isprintable() else " " for c in source.expandtabs(4)
+            ).rstrip()
+            margin = " " * (indent + len(text) - len(text.lstrip()))
+            for part in textwrap.wrap(
+                text.lstrip(), width=max(20, self.width - len(margin))
+            ) or [""]:
+                print((margin + part).rstrip(), flush=True)
+
+
+def show_input(directory, client, name, details=False):
+    """Check one source and list the commits it is missing."""
+    terminal = Terminal()
+    result = next(collect_results(directory, client, name))
+    print()
+    terminal.result(result, details)
+    failed = result.status == "unknown"
+    if result.history is not None:
+        repository, current, latest, total = result.history
+        try:
+            commits = client.newest_commits(repository, current, latest, total)
+        except CHECK_ERRORS as error:
+            print(f"Commit list unavailable: {clean(error)}", file=sys.stderr)
+            failed = True
+        else:
+            print()
+            for commit in commits:
+                terminal.commit_title(commit, indent=2)
+                if details:
+                    terminal.line(commit.date, "muted", indent=11)
+                    if commit.body:
+                        terminal.body(commit.body, indent=11)
+                    print()
+            if total > len(commits):
+                older = total - len(commits)
+                unit = "commit" if older == 1 else "commits"
+                terminal.line(f"… {older} older {unit}", "muted", 2)
+    print()
+    return int(failed)
+
+
+def show_commit(directory, client, name, revision):
+    """Show one upstream commit of an input."""
+    node = dict(load_sources(directory))[name]
+    repository = github_repository(node.get("original", {})) if node else None
+    if repository is None:
+        raise ValueError(f"{name} has no GitHub commits to show")
+    commit, (additions, deletions), files = client.commit(repository, revision)
+    terminal = Terminal()
+    print()
+    terminal.commit_title(commit)
+    terminal.line(f"{commit.author} · {commit.date}", "muted")
+    if commit.body:
+        print()
+        terminal.body(commit.body)
+    print()
+    # GitHub returns at most 300 files per response.
+    count = f"{len(files)}{'+' if len(files) >= 300 else ''}"
+    unit = "file" if len(files) == 1 else "files"
+    terminal.line(f"{count} {unit} changed, +{additions} -{deletions}")
+    column = max((len(f"+{added} -{removed}") for _, added, removed in files), default=0)
+    for path, added, removed in files:
+        print(f"  {f'+{added} -{removed}':<{column}}  {clean(path)}")
+    print()
+    print(
+        terminal.paint(
+            f"https://github.com/{repository}/commit/{commit.revision}", "command"
+        )
+    )
+    print()
+    return 0
+
+
+def report(directory, client, notification_icon=None, details=False):
+    results = []
+    terminal = Terminal()
+    width, paint, line = terminal.width, terminal.paint, terminal.line
+
+    print(flush=True)
+    line("Sources: flake.lock, pkgs/helium/source.json and pkgs/claude/source.json", "muted")
+    for result in collect_results(directory, client):
+        results.append(result)
+        terminal.result(result, details)
 
     updates = {"update", "changed", "diverged"}
     count = sum(result.status in updates for result in results)
@@ -369,7 +478,7 @@ def report(directory, client, notification_icon=None, details=False):
         total = sum(result.status == status for result in results)
         if total:
             summary.append((f"{total} {label}", status))
-    divider()
+    terminal.divider()
     if len(" · ".join(text for text, _ in summary)) <= width:
         print(" · ".join(paint(text, style) for text, style in summary), flush=True)
     else:
@@ -400,17 +509,26 @@ def main():
     parser = argparse.ArgumentParser(
         prog="nixctl livecheck",
         description=__doc__,
-        epilog="Discovers direct locked inputs automatically. No files are updated. GITHUB_TOKEN is optional.",
+        epilog="Discovers direct locked inputs automatically. No files are updated. Uses GITHUB_TOKEN or the GitHub CLI login when available.",
+    )
+    parser.add_argument(
+        "input", nargs="?", help="check only this source and list its new commits"
+    )
+    parser.add_argument(
+        "commit", nargs="?", help="show this upstream commit of the input in full"
+    )
+    parser.add_argument(
+        "--list-inputs", action="store_true", help=argparse.SUPPRESS
     )
     parser.add_argument(
         "--details",
         action="store_true",
-        help="also show revisions and source references",
+        help="also show revisions and source references, or commit dates and messages",
     )
     parser.add_argument(
         "--notify-icon",
         type=Path,
-        help="show a desktop notification after every check using this icon",
+        help="show a desktop notification after every full check using this icon",
     )
     parser.add_argument(
         "--flake",
@@ -422,10 +540,25 @@ def main():
     if not args.flake:
         parser.error("$FLAKE is unset; provide --flake <directory>")
     try:
-        return report(args.flake, Upstream(), args.notify_icon, args.details)
+        if args.list_inputs or args.input:
+            names = [name for name, _ in load_sources(args.flake)]
+            if args.list_inputs:
+                print("\n".join(names))
+                return 0
+            if args.input not in names:
+                parser.error(
+                    f"unknown input: {args.input} (choose from {', '.join(names)})"
+                )
+            if args.commit is None:
+                return show_input(args.flake, Upstream(use_gh=True), args.input, args.details)
+            revision = args.commit.lower()
+            if not re.fullmatch(r"[0-9a-f]{7,40}", revision):
+                parser.error("commit must be a hash of 7 to 40 hexadecimal digits")
+            return show_commit(args.flake, Upstream(use_gh=True), args.input, revision)
+        return report(args.flake, Upstream(use_gh=True), args.notify_icon, args.details)
     except CHECK_ERRORS as error:
         print(f"Livecheck error: {clean(error)}", file=sys.stderr)
-        if args.notify_icon is not None:
+        if args.notify_icon is not None and not args.input:
             notify_results(
                 [Result("livecheck", "unknown", str(error))], args.notify_icon
             )

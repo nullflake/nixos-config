@@ -6,6 +6,7 @@
   systemd,
   util-linux,
   git,
+  gh,
   nix,
   libnotify,
   imagemagick,
@@ -49,6 +50,7 @@ in
     ''
   );
   livecheck = command "nix-livecheck" "${scripts}/livecheck.py" [
+    gh
     git
     libnotify
   ] "--notify-icon ${notificationIcon}" "";

@@ -10,9 +10,11 @@ import subprocess
 import sys
 import tempfile
 import urllib.parse
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Iterable
 from contextlib import closing
 from datetime import UTC, datetime
+from itertools import pairwise
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -21,6 +23,7 @@ from upstream import catalog_revision, open_metadata, resolve_metadata_url
 
 MAX_DOWNLOAD_BYTES = 256 * 1024 * 1024
 MAX_UNPACKED_BYTES = 1024 * 1024 * 1024
+WORD = re.compile(r"[\w+-]+")
 
 
 def download_metadata(response, output):
@@ -138,6 +141,27 @@ def write_home_manager_catalog(db):
         db.executemany("INSERT OR REPLACE INTO metadata VALUES (?, ?)", metadata.items())
 
 
+def package_leaf(attr: str) -> str:
+    return attr.rsplit(".", 1)[-1].casefold()
+
+
+def mention_counts(packages: Iterable[tuple[str, str]]) -> Counter[str]:
+    """Count how many packages refer to each package name, a sign of common use."""
+    # Versioned package sets repeat the same package; count each one once.
+    unique = {(package_leaf(attr), description): attr for attr, description in packages}
+    names = {leaf for leaf, _ in unique}
+    counts = Counter()
+    for (_, description), attr in unique.items():
+        found = set()
+        # tmuxPlugins.x and obs-studio-plugins.y refer to their host program too.
+        for text in (attr.replace(".", " "), description):
+            words = WORD.findall(text.casefold())
+            parts = [part for word in words for part in word.split("-") if part]
+            found.update(words, parts, map("-".join, pairwise(parts)))
+        counts.update(found & names)
+    return counts
+
+
 def build_index(catalog, options, target, source):
     if not isinstance(catalog, dict):
         raise TypeError("channel package metadata must be an object")
@@ -163,6 +187,10 @@ def build_index(catalog, options, target, source):
         if not isinstance(description, str):
             raise TypeError(f"invalid description for {attr}")
         attr, version, description = map(clean, (attr, version, description))
+        program = meta.get("mainProgram")
+        program = clean(program) if isinstance(program, str) else ""
+        long_description = meta.get("longDescription")
+        long_description = clean(long_description) if isinstance(long_description, str) else ""
         homepages = json.dumps(homepage_links(meta.get("homepage")))
         position = source_position(meta.get("position"))
         rows.append(
@@ -170,18 +198,23 @@ def build_index(catalog, options, target, source):
                 attr,
                 version,
                 description,
-                f"{attr} {description}".casefold(),
+                f"{attr} {program} {description}".casefold(),
                 homepages,
                 position,
+                program,
+                long_description.casefold(),
             )
         )
 
+    mentions = mention_counts((row[0], row[2]) for row in rows)
+    rows = [(*row, mentions[package_leaf(row[0])]) for row in rows]
+
     with closing(sqlite3.connect(target)) as db, db:
         db.execute(
-            "CREATE TABLE packages (attr TEXT PRIMARY KEY, version TEXT, description TEXT, searchable TEXT, homepages TEXT, position TEXT)"
+            "CREATE TABLE packages (attr TEXT PRIMARY KEY, version TEXT, description TEXT, searchable TEXT, homepages TEXT, position TEXT, program TEXT, long_description TEXT, mentions INTEGER)"
         )
         db.execute("CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT)")
-        db.executemany("INSERT INTO packages VALUES (?, ?, ?, ?, ?, ?)", rows)
+        db.executemany("INSERT INTO packages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
         write_option_catalog(db, "options", options, {})
         write_home_manager_catalog(db)
         db.executemany(
@@ -233,7 +266,7 @@ def reuse_index(index: Path, source: str, *, include_home_manager: bool = True) 
         with closing(sqlite3.connect(index.as_uri() + "?mode=ro", uri=True)) as db:
             metadata = dict(db.execute("SELECT key, value FROM metadata"))
             columns = {row[1] for row in db.execute("PRAGMA table_info(packages)")}
-            required = {"attr", "version", "description", "searchable", "homepages", "position"}
+            required = {"attr", "version", "description", "searchable", "homepages", "position", "program", "long_description", "mentions"}
             option_columns = "name, type, description, default_value, declarations, searchable"
             if (
                 metadata.get("source") != source

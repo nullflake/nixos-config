@@ -15,10 +15,14 @@ from .queries import (
     PackageRow,
     query_option_catalogs,
     query_packages,
+    suggest_queries,
 )
 
 DEFAULT_SEARCH_LIMIT = 20
 DEFAULT_OPTION_NAME_LIMIT = 40
+# Below this many results, also show packages that match all terms but one.
+FEW_RESULTS = 10
+PARTIAL_LIMIT = 10
 SEARCH_ERRORS = (OSError, KeyError, TypeError, ValueError, sqlite3.Error, subprocess.SubprocessError)
 
 
@@ -36,15 +40,27 @@ def search(
     if not terms:
         raise ValueError("provide a non-empty search query")
 
-    def query(db: sqlite3.Connection) -> list[PackageRow]:
-        return query_packages(
-            db, terms, details, limit,
-            package_set=package_set, top_level=top_level, all_packages=all_packages,
-        )
+    def query(db: sqlite3.Connection) -> tuple[list[PackageRow], list[PackageRow], list[str]]:
+        scope = {"package_set": package_set, "top_level": top_level, "all_packages": all_packages}
+        rows = query_packages(db, terms, details, limit, **scope)
+        partial = []
+        # Redirected output keeps the promise that every term matches.
+        if len(rows) < min(FEW_RESULTS, limit) and len(terms) > 1 and sys.stdout.isatty():
+            candidates = query_packages(
+                db, terms, details, PARTIAL_LIMIT + len(rows), partial=True, **scope
+            )
+            partial = [row for row in candidates if row not in rows]
+            partial = partial[: min(PARTIAL_LIMIT, limit - len(rows))]
+        return rows, partial, [] if rows else suggest_queries(db, terms)
 
-    metadata, results = search_index(channel, offline, query)
+    metadata, (results, partial, suggestions) = search_index(channel, offline, query)
     print_index_header(metadata, channel, offline)
     print_package_results(results, metadata, channel, limit, details)
+    if suggestions:
+        print(f"Did you mean: {', '.join(suggestions)}", file=sys.stderr)
+    if partial:
+        print("\nMatching all terms but one:", file=sys.stderr)
+        print_package_results(partial, metadata, channel, limit, details)
     return 0
 
 
@@ -142,7 +158,8 @@ def build_parser() -> argparse.ArgumentParser:
         "search",
         prog="nixctl search",
         help="search package attributes and descriptions (all terms must match)",
-        description="Search unstable top-level packages and kdePackages by default; all query terms must match.",
+        description="Search unstable top-level packages and kdePackages by default. All query terms must match; "
+        "a terminal also shows near matches when few packages do.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Index management (without a search query; optional --stable):\n"

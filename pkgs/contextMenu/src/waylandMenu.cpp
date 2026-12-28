@@ -42,6 +42,10 @@ constexpr int stepButtonWidth = 34;
 constexpr int stepValueWidth = 88;
 constexpr int stepControlWidth = 2 * stepButtonWidth + stepValueWidth;
 constexpr int maxPendingSteps = 100;
+// Corner radii by role: the menu, its rows and fields, and the parts inside a row.
+constexpr double surfaceRadius = 10;
+constexpr double controlRadius = 6;
+constexpr double detailRadius = 4;
 
 struct Pixels {
     wl_buffer* buffer = nullptr;
@@ -811,7 +815,7 @@ void WaylandMenu::State::render(Popup& popup) {
                                                        width, height, pixels->stride);
     auto* paint = cairo_create(canvas);
     cairo_scale(paint, width / double(popup.width), height / double(popup.height));
-    roundedRectangle(paint, 0.5, 0.5, popup.width - 1, popup.height - 1, 12);
+    roundedRectangle(paint, 0.5, 0.5, popup.width - 1, popup.height - 1, surfaceRadius - 0.5);
     color(paint, palette.background);
     cairo_fill_preserve(paint);
     color(paint, palette.foreground, 0.18);
@@ -836,7 +840,7 @@ void WaylandMenu::State::render(Popup& popup) {
         const auto& input = popup.countryCode;
         const int runX = popup.width - padding - countryRunWidth;
         color(paint, palette.highlight);
-        roundedRectangle(paint, padding, countryInputTop, runX - 2 * padding, countryInputHeight, 9);
+        roundedRectangle(paint, padding, countryInputTop, runX - 2 * padding, countryInputHeight, controlRadius);
         cairo_fill(paint);
         color(paint, palette.foreground, input.empty() ? 0.72 : 1);
         drawText(paint, layout, input.empty() ? "Country code · e.g. DE" : input,
@@ -852,7 +856,7 @@ void WaylandMenu::State::render(Popup& popup) {
 
         const bool ready = input.size() == 2;
         color(paint, palette.selectionBackground, ready ? 1 : 0.5);
-        roundedRectangle(paint, runX, countryInputTop, countryRunWidth, countryInputHeight, 9);
+        roundedRectangle(paint, runX, countryInputTop, countryRunWidth, countryInputHeight, controlRadius);
         cairo_fill(paint);
         color(paint, ready ? palette.selectionForeground : palette.foreground, ready ? 1 : 0.55);
         drawText(paint, layout, "Run", runX, countryInputTop, countryRunWidth, countryInputHeight, PANGO_ALIGN_CENTER);
@@ -870,7 +874,7 @@ void WaylandMenu::State::render(Popup& popup) {
             const int y = listTop + static_cast<int>(row) * rowHeight;
             if (action.sectionHeading) {
                 color(paint, palette.accent, 0.10);
-                roundedRectangle(paint, padding, y + 4, popup.width - 2 * padding, rowHeight - 9, 7);
+                roundedRectangle(paint, padding, y + 4, popup.width - 2 * padding, rowHeight - 9, controlRadius);
                 cairo_fill(paint);
                 color(paint, palette.accent);
                 auto* style = pango_attr_list_new();
@@ -884,7 +888,7 @@ void WaylandMenu::State::render(Popup& popup) {
             const bool selected = page.selected == index;
             if (popup.hovered == index || selected) {
                 color(paint, selected ? palette.selectionBackground : palette.highlight);
-                roundedRectangle(paint, padding, y, popup.width - 2 * padding, rowHeight - 2, 8);
+                roundedRectangle(paint, padding, y, popup.width - 2 * padding, rowHeight - 2, controlRadius);
                 cairo_fill(paint);
             }
             std::string detail;
@@ -912,7 +916,7 @@ void WaylandMenu::State::render(Popup& popup) {
                 using Control = PointerTarget::Kind;
                 if (editingValue || (popup.hovered == index && popup.hoveredControl == Control::value)) {
                     color(paint, textColor, 0.10);
-                    roundedRectangle(paint, valueX + 3, y + 4, stepValueWidth - 6, rowHeight - 10, 7);
+                    roundedRectangle(paint, valueX + 3, y + 4, stepValueWidth - 6, rowHeight - 10, detailRadius);
                     cairo_fill_preserve(paint);
                     color(paint, editingValue && !selected ? palette.accent : textColor, editingValue ? 1 : 0);
                     cairo_stroke(paint);
@@ -933,7 +937,7 @@ void WaylandMenu::State::render(Popup& popup) {
                     const bool hovered = popup.hovered == index
                         && popup.hoveredControl == (direction < 0 ? Control::decrease : Control::increase);
                     color(paint, textColor, hovered ? 0.26 : 0.10);
-                    roundedRectangle(paint, x + 3, y + 4, stepButtonWidth - 6, rowHeight - 10, 7);
+                    roundedRectangle(paint, x + 3, y + 4, stepButtonWidth - 6, rowHeight - 10, detailRadius);
                     cairo_fill(paint);
                     color(paint, textColor);
                     drawText(paint, layout, direction < 0 ? "−" : "+", x, y, stepButtonWidth, rowHeight - 2, PANGO_ALIGN_CENTER);

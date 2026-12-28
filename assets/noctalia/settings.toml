@@ -209,10 +209,12 @@ umbriel_overview_type_to_launch_enabled = true
     auto_sync = true
 
     [shell.launcher]
+    category_icons_only = true
     compact = true
     default_view = "all"
+    layout = "startmenu"
     show_app_actions = true
-    show_session_button = false
+    show_session_button = true
 
     [shell.mpris]
     blacklist = [ "chromium", "playerctld" ]

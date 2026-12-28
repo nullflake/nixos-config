@@ -53,6 +53,27 @@ in
     syntaxHighlighting.enable = true;
     historySubstringSearch.enable = true;
 
+    /*
+      Completions only change with a rebuild, so key the dump to the system
+      generation. The full scan runs once per generation; later shells load
+      the dump directly (-C). Dumps from other generations are removed.
+    */
+    completionInit = ''
+      autoload -U compinit
+      () {
+        local system=/run/current-system old
+        local dump="$HOME/.zcompdump-''${system:A:t}"
+        if [[ -s "$dump" ]]; then
+          compinit -C -d "$dump"
+        else
+          compinit -d "$dump"
+          for old in "$HOME"/.zcompdump*(N); do
+            [[ "$old" == "$dump"* ]] || rm -f -- "$old"
+          done
+        fi
+      }
+    '';
+
     history = {
       size = 50000;
       save = 50000;

@@ -48,6 +48,7 @@ in
     { inputs, pkgs, ... }:
     {
       imports = [
+        inputs.eksen.nixosModules.default
         inputs.koru.nixosModules.default
         inputs.susku.nixosModules.default
       ];
@@ -74,6 +75,8 @@ in
         internal.veracrypt.directory = vcDirectory;
         internal.lamp.address = lampAddress;
       };
+
+      programs.eksen.enable = true;
 
       services.koru = {
         enable = true;

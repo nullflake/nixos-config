@@ -173,6 +173,14 @@ nixctl() {
       nh os switch && rehash
       ;;
     update)
+      if [[ -z "$FLAKE" ]]; then
+        echo "Error: \$FLAKE is unset." >&2
+        return 1
+      fi
+
+      local rc=0
+      local -a failed_pins=()
+
       echo "Updating flake inputs..."
       if ! nix flake update --flake "$FLAKE"; then
         echo "Error: flake update failed." >&2
@@ -183,32 +191,39 @@ nixctl() {
       echo "Updating Helium pin..."
       if ! helium update; then
         echo "Warning: Helium update failed; continuing with the current pin." >&2
+        failed_pins+=("Helium")
       fi
       echo "Updating Claude Code pin..."
       if ! claude-pin; then
         echo "Warning: Claude Code update failed; continuing with the current pin." >&2
+        failed_pins+=("Claude Code")
       fi
       echo "Updating Proton Mail and Proton Pass pins..."
       if ! proton-pin; then
         echo "Warning: Proton update incomplete; continuing with the current pins." >&2
+        failed_pins+=("Proton")
       fi
 
       echo "Validating configuration (nix flake check)..."
       if ! nix flake check "$FLAKE" --no-build; then
+        rc=1
         echo "Error: flake check failed. Not switching." >&2
         echo "Run 'cfg diff' to review the flake.lock and package pin changes." >&2
-        return 1
+      else
+        echo "Building and switching..."
+        if nh os switch "$FLAKE"; then
+          rehash
+        else
+          rc=$?
+          echo "Error: switch failed (exit $rc). Run 'cfg diff' to review the flake.lock and package pin changes." >&2
+        fi
       fi
 
-      echo "Building and switching..."
-      local rc
-      if nh os switch; then
-        rehash
-      else
-        rc=$?
-        echo "Error: switch failed (exit $rc). Run 'cfg diff' to review the flake.lock and package pin changes." >&2
-        return $rc
+      # Repeat pin failures here; the build output buries the earlier warnings.
+      if (( $#failed_pins )); then
+        echo "Warning: pins not fully updated: ${(j:, :)failed_pins}" >&2
       fi
+      return $rc
       ;;
     verify)
       echo "Verifying and repairing nix store..."

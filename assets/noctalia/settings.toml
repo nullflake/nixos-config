@@ -271,6 +271,10 @@ source = "custom"
     input_path = "templates/bitig.toml.in"
     output_path = "$XDG_CONFIG_HOME/bitig/colors.toml"
 
+    [theme.templates.user.eksen]
+    input_path = "templates/eksen.toml.in"
+    output_path = "$XDG_CONFIG_HOME/eksen/colors.toml"
+
 [wallpaper]
 directory = "~/Pictures/Wallpapers"
 transition = [ "disc", "honeycomb", "pixel", "stripes", "wipe" ]

@@ -275,6 +275,10 @@ source = "custom"
     input_path = "templates/eksen.toml.in"
     output_path = "$XDG_CONFIG_HOME/eksen/colors.toml"
 
+    [theme.templates.user.claude]
+    input_path = "templates/claude.json.in"
+    output_path = "~/.claude/themes/noctalia.json"
+
 [wallpaper]
 directory = "~/Pictures/Wallpapers"
 transition = [ "disc", "honeycomb", "pixel", "stripes", "wipe" ]

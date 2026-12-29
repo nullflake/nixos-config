@@ -1,0 +1,70 @@
+{
+  "name": "Noctalia",
+  "base": "{{ mode }}",
+  "overrides": {
+    "claude": "{{ colors.primary.default.hex }}",
+    "claudeShimmer": "{{ colors.primary_fixed_dim.default.hex }}",
+    "text": "{{ colors.on_surface.default.hex }}",
+    "inverseText": "{{ colors.on_primary.default.hex }}",
+    "inactive": "{{ colors.on_surface_variant.default.hex }}",
+    "inactiveShimmer": "{{ colors.on_surface.default.hex }}",
+    "subtle": "{{ colors.outline.default.hex }}",
+    "suggestion": "{{ colors.primary.default.hex }}",
+    "permission": "{{ colors.tertiary.default.hex }}",
+    "permissionShimmer": "{{ colors.tertiary_fixed_dim.default.hex }}",
+    "remember": "{{ colors.secondary.default.hex }}",
+
+    "success": "{{ colors.terminal_normal_green.default.hex }}",
+    "error": "{{ colors.error.default.hex }}",
+    "warning": "{{ colors.terminal_normal_yellow.default.hex }}",
+    "warningShimmer": "{{ colors.terminal_bright_yellow.default.hex }}",
+    "merged": "{{ colors.terminal_normal_magenta.default.hex }}",
+
+    "promptBorder": "{{ colors.outline.default.hex }}",
+    "promptBorderShimmer": "{{ colors.on_surface_variant.default.hex }}",
+    "planMode": "{{ colors.terminal_normal_cyan.default.hex }}",
+    "autoAccept": "{{ colors.secondary.default.hex }}",
+    "bashBorder": "{{ colors.tertiary.default.hex }}",
+    "ide": "{{ colors.terminal_normal_blue.default.hex }}",
+    "fastMode": "{{ colors.tertiary.default.hex }}",
+    "fastModeShimmer": "{{ colors.tertiary_fixed_dim.default.hex }}",
+    "effortUltra": "{{ colors.terminal_bright_magenta.default.hex }}",
+
+<* if {{ mode | replace: "light", "" }} *>
+    "diffAdded": "{{ colors.terminal_normal_green.dark.hex | set_saturation 35 | set_lightness 17 }}",
+    "diffRemoved": "{{ colors.terminal_normal_red.dark.hex | set_saturation 35 | set_lightness 23 }}",
+    "diffAddedDimmed": "{{ colors.terminal_normal_green.dark.hex | set_saturation 20 | set_lightness 15 }}",
+    "diffRemovedDimmed": "{{ colors.terminal_normal_red.dark.hex | set_saturation 20 | set_lightness 19 }}",
+    "diffAddedWord": "{{ colors.terminal_normal_green.dark.hex | set_saturation 35 | set_lightness 26 }}",
+    "diffRemovedWord": "{{ colors.terminal_normal_red.dark.hex | set_saturation 35 | set_lightness 34 }}",
+<* else *>
+    "diffAdded": "{{ colors.terminal_normal_green.light.hex | set_saturation 45 | set_lightness 72 }}",
+    "diffRemoved": "{{ colors.terminal_normal_red.light.hex | set_saturation 45 | set_lightness 82 }}",
+    "diffAddedDimmed": "{{ colors.terminal_normal_green.light.hex | set_saturation 25 | set_lightness 80 }}",
+    "diffRemovedDimmed": "{{ colors.terminal_normal_red.light.hex | set_saturation 25 | set_lightness 84 }}",
+    "diffAddedWord": "{{ colors.terminal_normal_green.light.hex | set_saturation 45 | set_lightness 60 }}",
+    "diffRemovedWord": "{{ colors.terminal_normal_red.light.hex | set_saturation 45 | set_lightness 72 }}",
+<* endif *>
+
+    "userMessageBackground": "{{ colors.surface_container_high.default.hex }}",
+    "userMessageBackgroundHover": "{{ colors.surface_container_highest.default.hex }}",
+    "bashMessageBackgroundColor": "{{ colors.surface_container_high.default.hex }}",
+    "memoryBackgroundColor": "{{ colors.surface_container_high.default.hex }}",
+    "composerSidebarBackground": "{{ colors.surface_container.default.hex }}",
+    "selectionBg": "{{ colors.terminal_selection_bg.default.hex }}",
+
+    "rate_limit_fill": "{{ colors.primary.default.hex }}",
+    "rate_limit_empty": "{{ colors.outline_variant.default.hex }}",
+    "briefLabelYou": "{{ colors.terminal_normal_cyan.default.hex }}",
+    "briefLabelClaude": "{{ colors.primary.default.hex }}",
+
+    "red_FOR_SUBAGENTS_ONLY": "{{ colors.terminal_normal_red.default.hex }}",
+    "blue_FOR_SUBAGENTS_ONLY": "{{ colors.terminal_normal_blue.default.hex }}",
+    "green_FOR_SUBAGENTS_ONLY": "{{ colors.terminal_normal_green.default.hex }}",
+    "yellow_FOR_SUBAGENTS_ONLY": "{{ colors.terminal_normal_yellow.default.hex }}",
+    "purple_FOR_SUBAGENTS_ONLY": "{{ colors.terminal_normal_magenta.default.hex }}",
+    "orange_FOR_SUBAGENTS_ONLY": "{{ colors.tertiary.default.hex }}",
+    "pink_FOR_SUBAGENTS_ONLY": "{{ colors.terminal_bright_magenta.default.hex }}",
+    "cyan_FOR_SUBAGENTS_ONLY": "{{ colors.terminal_normal_cyan.default.hex }}"
+  }
+}

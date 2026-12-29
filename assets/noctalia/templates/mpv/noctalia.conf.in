@@ -1,0 +1,4 @@
+osd-color="{{ colors.on_surface.dark.hex }}"
+osd-outline-color="{{ colors.surface.dark.hex }}"
+osd-selected-color="{{ colors.primary.dark.hex }}"
+osd-selected-outline-color="{{ colors.surface.dark.hex }}"

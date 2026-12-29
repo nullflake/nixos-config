@@ -279,6 +279,14 @@ source = "custom"
     input_path = "templates/claude.json.in"
     output_path = "~/.claude/themes/noctalia.json"
 
+    [theme.templates.user.mpv]
+    input_path = "templates/mpv/noctalia.conf.in"
+    output_path = "$XDG_CONFIG_HOME/mpv/noctalia.conf"
+
+    [theme.templates.user.uosc]
+    input_path = "templates/mpv/uosc.conf.in"
+    output_path = "$XDG_CONFIG_HOME/mpv/script-opts/uosc.conf"
+
 [wallpaper]
 directory = "~/Pictures/Wallpapers"
 transition = [ "disc", "honeycomb", "pixel", "stripes", "wipe" ]

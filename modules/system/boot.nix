@@ -16,8 +16,7 @@ let
           -depth 8 -strip -define png:color-type=2 "PNG:$out"
       '';
 
-  tomorrow =
-    (builtins.fromJSON (builtins.readFile ../../assets/noctalia/palettes/Tomorrow.json)).dark;
+  derin = (builtins.fromJSON (builtins.readFile ../../assets/noctalia/palettes/Derin.json)).dark;
   hex = color: builtins.substring 1 6 color;
   palette =
     colors:
@@ -56,25 +55,25 @@ in
       style = {
         wallpapers = [ bootWallpaper ];
         wallpaperStyle = "centered";
-        backdrop = hex tomorrow.mSurface;
+        backdrop = hex derin.mSurface;
 
         interface = {
           resolution = "2560x1440";
           branding = "NixOS";
-          brandingColor = hex tomorrow.mPrimary;
-          helpColor = hex tomorrow.mOnSurfaceVariant;
-          helpColorBright = hex tomorrow.terminal.normal.yellow;
+          brandingColor = hex derin.mPrimary;
+          helpColor = hex derin.mOnSurfaceVariant;
+          helpColorBright = hex derin.terminal.normal.yellow;
         };
 
         graphicalTerminal = {
           font.scale = "1x1";
-          foreground = hex tomorrow.terminal.foreground;
+          foreground = hex derin.terminal.foreground;
           # Limine's first byte is transparency: 0xff shows the wallpaper underneath.
-          background = "ff${hex tomorrow.mSurface}";
-          brightForeground = hex tomorrow.terminal.bright.white;
-          brightBackground = hex tomorrow.mOutline;
-          palette = palette tomorrow.terminal.normal;
-          brightPalette = palette tomorrow.terminal.bright;
+          background = "ff${hex derin.mSurface}";
+          brightForeground = hex derin.terminal.bright.white;
+          brightBackground = hex derin.mOutline;
+          palette = palette derin.terminal.normal;
+          brightPalette = palette derin.terminal.bright;
           margin = 112;
           marginGradient = 4;
         };

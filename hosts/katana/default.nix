@@ -54,8 +54,6 @@ in
       ];
 
       internal = {
-        greeter.backend = "noctalia";
-
         theme.cursor = {
           name = "Bibata-Modern-Classic";
           package = pkgs.bibata-cursors;

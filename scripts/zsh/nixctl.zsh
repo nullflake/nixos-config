@@ -188,6 +188,10 @@ nixctl() {
       if ! claude-pin; then
         echo "Warning: Claude Code update failed; continuing with the current pin." >&2
       fi
+      echo "Updating Proton Mail and Proton Pass pins..."
+      if ! proton-pin; then
+        echo "Warning: Proton update incomplete; continuing with the current pins." >&2
+      fi
 
       echo "Validating configuration (nix flake check)..."
       if ! nix flake check "$FLAKE" --no-build; then

@@ -109,6 +109,8 @@
                 (final: prev: {
                   claude = prev.callPackage ./pkgs/claude { };
                   helium = prev.callPackage ./pkgs/helium { };
+                  proton-pass = prev.callPackage ./pkgs/protonPass { };
+                  protonmail-desktop = prev.callPackage ./pkgs/protonMail { };
 
                   yaruImge = prev.callPackage ./pkgs/yaruImge.nix {
                     imge-src = inputs.imge;

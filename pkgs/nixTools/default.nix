@@ -56,4 +56,5 @@ in
   ] "--notify-icon ${notificationIcon}" "";
   upstream = command "nix-upstream" "${scripts}/upstream.py" [ ] "" "";
   claudePin = command "claude-pin" "${scripts}/claude_pin.py" [ nix ] "" "";
+  protonPin = command "proton-pin" "${scripts}/proton_pin.py" [ nix ] "" "";
 }

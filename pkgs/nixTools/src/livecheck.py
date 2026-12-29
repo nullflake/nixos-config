@@ -11,13 +11,15 @@ import textwrap
 import urllib.parse
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import claude_pin
+import proton_pin
 from upstream import Upstream, release_revision, same_revision
 
 HELIUM_REPOSITORY = "imputnet/helium-linux"
-PINS = ("helium", "claude")
+PINS = ("helium", "claude", *proton_pin.APPS)
 
 
 @dataclass
@@ -211,6 +213,10 @@ def collect_results(directory, client, only=None):
             lambda: client.release(HELIUM_REPOSITORY)["tag_name"],
         ),
         "claude": (directory / claude_pin.PIN, claude_pin.latest_version),
+        **{
+            name: (directory / app.pin, partial(proton_pin.latest_version, name))
+            for name, app in proton_pin.APPS.items()
+        },
     }
     for name, node in load_sources(directory):
         if only is not None and name != only:
@@ -455,7 +461,7 @@ def report(directory, client, notification_icon=None, details=False):
     width, paint, line = terminal.width, terminal.paint, terminal.line
 
     print(flush=True)
-    line("Sources: flake.lock, pkgs/helium/source.json and pkgs/claude/source.json", "muted")
+    line("Sources: flake.lock and pkgs/*/source.json", "muted")
     for result in collect_results(directory, client):
         results.append(result)
         terminal.result(result, details)

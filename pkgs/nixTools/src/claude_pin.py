@@ -70,6 +70,21 @@ def fetch_source(version):
     return {"version": version, "hash": expected}
 
 
+def replace_pin(path, original, source, label):
+    """Write a pin atomically unless it changed since original was read."""
+    with NamedTemporaryFile(dir=path.parent, mode="w", delete_on_close=False) as temp:
+        json.dump(source, temp, indent=2)
+        temp.write("\n")
+        temp.close()
+        # A second updater may have finished while the binary was downloading.
+        with path.open("rb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if path.read_bytes() != original:
+                raise ValueError(f"{label} pin changed during download; retry")
+            os.chmod(temp.name, path.stat().st_mode)
+            os.replace(temp.name, path)
+
+
 def update_pin(path, version):
     original = path.read_bytes()
     current = validate_version(json.loads(original)["version"])
@@ -84,19 +99,7 @@ def update_pin(path, version):
         print(f"Claude Code already pinned to {current}")
         return
 
-    source = fetch_source(version)
-
-    with NamedTemporaryFile(dir=path.parent, mode="w", delete_on_close=False) as temp:
-        json.dump(source, temp, indent=2)
-        temp.write("\n")
-        temp.close()
-        # A second updater may have finished while the binary was downloading.
-        with path.open("rb") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            if path.read_bytes() != original:
-                raise ValueError("Claude Code pin changed during download; retry")
-            os.chmod(temp.name, path.stat().st_mode)
-            os.replace(temp.name, path)
+    replace_pin(path, original, fetch_source(version), "Claude Code")
     print(f"Claude Code pin updated from {current} to {version}")
 
 

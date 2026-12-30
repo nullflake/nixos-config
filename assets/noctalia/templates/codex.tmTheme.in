@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>name</key>
+  <string>Noctalia</string>
+  <key>settings</key>
+  <array>
+    <dict>
+      <key>settings</key>
+      <dict>
+        <key>background</key>
+        <string>{{ colors.surface.default.hex }}</string>
+        <key>foreground</key>
+        <string>{{ colors.on_surface.default.hex }}</string>
+        <key>caret</key>
+        <string>{{ colors.primary.default.hex }}</string>
+        <key>lineHighlight</key>
+        <string>{{ colors.surface_container.default.hex }}</string>
+        <key>selection</key>
+        <string>{{ colors.terminal_selection_bg.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Codex accent</string>
+      <key>scope</key>
+      <string>codex.accent</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.primary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Comments</string>
+      <key>scope</key>
+      <string>comment, punctuation.definition.comment</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.terminal_bright_black.default.hex }}</string>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Documentation comments</string>
+      <key>scope</key>
+      <string>comment.block.documentation, comment.line.documentation, comment.block.documentation punctuation.definition.comment, string.quoted.docstring, string.quoted.docstring punctuation.definition.string</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.on_surface_variant.default.hex }}</string>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Strings</string>
+      <key>scope</key>
+      <string>string, punctuation.definition.string</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_green.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Escapes and regular expressions</string>
+      <key>scope</key>
+      <string>constant.character.escape, string.regexp, constant.other.symbol</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.tertiary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Constants and numbers</string>
+      <key>scope</key>
+      <string>constant, constant.numeric, constant.language, variable.other.constant, entity.name.constant</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.tertiary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Keywords</string>
+      <key>scope</key>
+      <string>keyword, keyword.control, storage, storage.type, storage.modifier, punctuation.definition.keyword</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.secondary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Operators and punctuation</string>
+      <key>scope</key>
+      <string>keyword.operator, punctuation, punctuation.separator, punctuation.accessor, punctuation.section</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.on_surface_variant.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Word operators</string>
+      <key>scope</key>
+      <string>keyword.operator.word, keyword.operator.logical.python</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.secondary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Functions</string>
+      <key>scope</key>
+      <string>entity.name.function, support.function, support.macro, entity.name.macro, variable.function, meta.function-call.method</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.primary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Types</string>
+      <key>scope</key>
+      <string>entity.name.type, entity.name.class, entity.name.struct, entity.name.enum, entity.other.inherited-class, support.type, support.class</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.primary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Variables</string>
+      <key>scope</key>
+      <string>variable, variable.other, variable.parameter</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.on_surface.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Language variables</string>
+      <key>scope</key>
+      <string>variable.language</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.primary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Tags</string>
+      <key>scope</key>
+      <string>entity.name.tag</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.secondary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Attributes</string>
+      <key>scope</key>
+      <string>entity.other.attribute-name</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_cyan.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Data keys</string>
+      <key>scope</key>
+      <string>meta.mapping.key string, meta.mapping.key punctuation.definition.string, meta.structure.dictionary.key string, entity.name.tag.yaml, entity.name.tag.toml, support.type.property-name, meta.property-name</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_cyan.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Nix attribute names</string>
+      <key>scope</key>
+      <string>source.nix entity.other.attribute-name</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.on_surface.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Headings</string>
+      <key>scope</key>
+      <string>markup.heading, entity.name.section, punctuation.definition.heading</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.primary.default.hex }}</string>
+        <key>fontStyle</key>
+        <string>bold</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Bold</string>
+      <key>scope</key>
+      <string>markup.bold</string>
+      <key>settings</key>
+      <dict>
+        <key>fontStyle</key>
+        <string>bold</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Italic</string>
+      <key>scope</key>
+      <string>markup.italic</string>
+      <key>settings</key>
+      <dict>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Links</string>
+      <key>scope</key>
+      <string>markup.underline.link, string.other.link</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_cyan.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Inline code</string>
+      <key>scope</key>
+      <string>markup.raw</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_green.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Quotes</string>
+      <key>scope</key>
+      <string>markup.quote</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.on_surface_variant.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>List markers</string>
+      <key>scope</key>
+      <string>markup.list.bullet, punctuation.definition.list_item</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.primary.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Invalid</string>
+      <key>scope</key>
+      <string>invalid</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.error.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Diff headers</string>
+      <key>scope</key>
+      <string>meta.diff.header, meta.diff.range</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.on_surface_variant.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Changed lines</string>
+      <key>scope</key>
+      <string>markup.changed</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_yellow.default.hex }}</string>
+      </dict>
+    </dict>
+<* if {{ mode | replace: "light", "" }} *>
+    <dict>
+      <key>name</key>
+      <string>Added lines</string>
+      <key>scope</key>
+      <string>markup.inserted</string>
+      <key>settings</key>
+      <dict>
+        <key>background</key>
+        <string>{{ colors.terminal_normal_green.dark.hex | set_saturation 35 | set_lightness 17 }}</string>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_green.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Removed lines</string>
+      <key>scope</key>
+      <string>markup.deleted</string>
+      <key>settings</key>
+      <dict>
+        <key>background</key>
+        <string>{{ colors.terminal_normal_red.dark.hex | set_saturation 35 | set_lightness 23 }}</string>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_red.default.hex }}</string>
+      </dict>
+    </dict>
+<* else *>
+    <dict>
+      <key>name</key>
+      <string>Added lines</string>
+      <key>scope</key>
+      <string>markup.inserted</string>
+      <key>settings</key>
+      <dict>
+        <key>background</key>
+        <string>{{ colors.terminal_normal_green.light.hex | set_saturation 45 | set_lightness 72 }}</string>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_green.default.hex }}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Removed lines</string>
+      <key>scope</key>
+      <string>markup.deleted</string>
+      <key>settings</key>
+      <dict>
+        <key>background</key>
+        <string>{{ colors.terminal_normal_red.light.hex | set_saturation 45 | set_lightness 82 }}</string>
+        <key>foreground</key>
+        <string>{{ colors.terminal_normal_red.default.hex }}</string>
+      </dict>
+    </dict>
+<* endif *>
+  </array>
+</dict>
+</plist>

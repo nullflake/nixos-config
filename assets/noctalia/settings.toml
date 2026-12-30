@@ -279,6 +279,10 @@ source = "custom"
     input_path = "templates/claude.json.in"
     output_path = "~/.claude/themes/noctalia.json"
 
+    [theme.templates.user.codex]
+    input_path = "templates/codex.tmTheme.in"
+    output_path = "~/.codex/themes/noctalia.tmTheme"
+
     [theme.templates.user.mpv]
     input_path = "templates/mpv/noctalia.conf.in"
     output_path = "$XDG_CONFIG_HOME/mpv/noctalia.conf"

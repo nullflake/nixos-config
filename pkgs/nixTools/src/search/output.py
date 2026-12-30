@@ -152,7 +152,7 @@ def print_compact_results(
     name_width = max((display_width(row.attr) for row in visible_results), default=0)
     indent = " " * min(2, terminal_width - 1)
     description_width = terminal_width - len(indent)
-    muted = "\033[2m" if result_color else ""
+    muted = "\033[90m" if result_color else ""
     reset = "\033[0m" if result_color else ""
     for row in visible_results:
         description = row.description
@@ -179,11 +179,14 @@ def print_result_details(
     stack_detail: bool = False,
 ) -> None:
     reset = "\033[0m" if color else ""
-    muted = "\033[2m" if color else ""
+    muted = "\033[90m" if color else ""
+    cyan = "\033[36m" if color else ""
     print_result_title(name, detail, color, terminal_width, stack_detail=stack_detail)
 
     def field(label: str, value: str, wrap: bool) -> None:
         label = f"{label}:" if label else ""
+        # Only links are left unwrapped, so they stay clickable.
+        style = muted if wrap else cyan
         if terminal_width < 28:
             indent = " " * min(2, terminal_width - 1)
             width = max(1, terminal_width - len(indent))
@@ -192,13 +195,13 @@ def print_result_details(
                     print(f"{indent}{line}")
             lines = wrap_cells(value, width) if wrap else [value]
             for line in lines:
-                print(f"{indent}{muted}{line}{reset}")
+                print(f"{indent}{style}{line}{reset}")
             return
         indent = " " * 16
         lines = wrap_cells(value, max(1, terminal_width - 16)) if wrap else [value]
-        print(f"  {label:<12}  {muted}{lines[0]}{reset}")
+        print(f"  {label:<12}  {style}{lines[0]}{reset}")
         for line in lines[1:]:
-            print(f"{indent}{muted}{line}{reset}")
+            print(f"{indent}{style}{line}{reset}")
 
     for label, value, wrap in fields:
         field(label, value, wrap=wrap)
@@ -232,7 +235,7 @@ def print_index_header(
     use_color = supports_color(sys.stderr)
     reset = "\033[0m" if use_color else ""
     cyan = "\033[1;36m" if use_color else ""
-    muted = "\033[2m" if use_color else ""
+    muted = "\033[90m" if use_color else ""
     indexed = metadata.get("indexed_at")
     timestamp = (
         datetime.fromisoformat(indexed).astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
@@ -352,7 +355,7 @@ def print_option_names(groups: list["OptionGroup"], limit: int) -> None:
     show_groups = len(groups) > 1
     color = supports_color(sys.stderr)
     cyan = "\033[1;36m" if color else ""
-    muted = "\033[2m" if color else ""
+    muted = "\033[90m" if color else ""
     reset = "\033[0m" if color else ""
     for index, (_, label, rows) in enumerate(groups):
         if show_groups:
@@ -424,7 +427,7 @@ def print_option_details(
     width = max(1, shutil.get_terminal_size().columns)
     color = supports_color(sys.stdout)
     cyan = "\033[1;36m" if color else ""
-    muted = "\033[2m" if color else ""
+    muted = "\033[90m" if color else ""
     reset = "\033[0m" if color else ""
     for index, (scope, label, rows) in enumerate(groups):
         if index:

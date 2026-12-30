@@ -10,6 +10,7 @@
   --interactive-hover: {{colors.surface_container_high.dark.hex}};
   --interactive-accent-hover: {{colors.primary.dark.hex | lighten 8}};
   --modal-background: {{colors.surface_container.dark.hex}};
+  --code-background: {{colors.surface_container.dark.hex}};
   --code-inline-background: {{colors.surface_container_high.dark.hex}};
 
   --text-normal: {{colors.on_surface.dark.hex}};
@@ -51,6 +52,8 @@
   --interactive-hover: {{colors.surface_container_high.light.hex}};
   --interactive-accent-hover: {{colors.primary.light.hex | darken 5}};
   --modal-background: {{colors.surface_container_low.light.hex}};
+  --code-background: {{colors.surface_container.light.hex}};
+  --code-inline-background: {{colors.surface_container_high.light.hex}};
 
   --text-normal: {{colors.on_surface.light.hex}};
   --text-muted: {{colors.on_surface_variant.light.hex}};
@@ -145,7 +148,6 @@
   --link-unresolved-decoration-color: var(--text-faint);
 
   /* Code */
-  --code-background: var(--modal-background);
   --code-comment: var(--text-muted);
   --code-punctuation: var(--text-normal);
   --code-operator: var(--text-normal);

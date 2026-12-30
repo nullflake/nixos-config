@@ -49,9 +49,9 @@
       exec = "steam %U";
       icon = "steam";
       categories = [
+        "Game"
         "Network"
         "FileTransfer"
-        "Game"
       ];
       mimeType = [
         "x-scheme-handler/steam"

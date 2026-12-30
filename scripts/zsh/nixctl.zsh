@@ -198,6 +198,11 @@ nixctl() {
         echo "Warning: Claude Code update failed; continuing with the current pin." >&2
         failed_pins+=("Claude Code")
       fi
+      echo "Updating Obsidian pin..."
+      if ! obsidian-pin; then
+        echo "Warning: Obsidian update failed; continuing with the current pin." >&2
+        failed_pins+=("Obsidian")
+      fi
       echo "Updating Proton Mail and Proton Pass pins..."
       if ! proton-pin; then
         echo "Warning: Proton update incomplete; continuing with the current pins." >&2

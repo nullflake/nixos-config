@@ -109,6 +109,7 @@
                 (final: prev: {
                   claude = prev.callPackage ./pkgs/claude { };
                   helium = prev.callPackage ./pkgs/helium { };
+                  obsidian = prev.callPackage ./pkgs/obsidian { };
                   proton-pass = prev.callPackage ./pkgs/protonPass { };
                   protonmail-desktop = prev.callPackage ./pkgs/protonMail { };
 

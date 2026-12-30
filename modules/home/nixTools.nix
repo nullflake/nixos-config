@@ -32,6 +32,7 @@ in
   home.packages = [
     packageIndex
     tools.claudePin
+    tools.obsidianPin
     tools.protonPin
     tools.livecheck
     tools.upstream

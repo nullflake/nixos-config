@@ -15,11 +15,12 @@ from functools import partial
 from pathlib import Path
 
 import claude_pin
+import obsidian_pin
 import proton_pin
 from upstream import Upstream, release_revision, same_revision
 
 HELIUM_REPOSITORY = "imputnet/helium-linux"
-PINS = ("helium", "claude", *proton_pin.APPS)
+PINS = ("helium", "claude", "obsidian", *proton_pin.APPS)
 
 
 @dataclass
@@ -213,6 +214,7 @@ def collect_results(directory, client, only=None):
             lambda: client.release(HELIUM_REPOSITORY)["tag_name"],
         ),
         "claude": (directory / claude_pin.PIN, claude_pin.latest_version),
+        "obsidian": (directory / obsidian_pin.PIN, obsidian_pin.latest_version),
         **{
             name: (directory / app.pin, partial(proton_pin.latest_version, name))
             for name, app in proton_pin.APPS.items()

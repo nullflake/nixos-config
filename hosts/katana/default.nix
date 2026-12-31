@@ -5,10 +5,11 @@ let
   vcBackupContainer = "${vcBackupMountPoint}.hc";
 
   /*
-    LAN control must stay enabled on the bulb.
+    LAN control must stay enabled on the bulb. Resetting it or adding it to
+    Mi Home again turns LAN control off, and the lamp command stops working.
     Reserve its IP in the router's DHCP settings.
   */
-  lampAddress = "192.168.1.100";
+  lampAddress = "192.168.31.44";
 in
 {
   system = "x86_64-linux";

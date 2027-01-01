@@ -1457,7 +1457,10 @@ void WaylandMenu::State::runAdjustment(std::unique_ptr<CommandTarget> target) {
     if (const auto entered = std::exchange(adjustment.entered, std::nullopt)) {
         arguments.push_back(std::to_string(std::clamp(*entered + change, adjustment.minimum, adjustment.maximum)));
     } else {
-        arguments.push_back((change >= 0 ? "+" : "") + std::to_string(change));
+        // A change wider than the range has no further effect, and the command may reject it.
+        const int span = adjustment.maximum - adjustment.minimum;
+        const int limited = std::clamp(change, -span, span);
+        arguments.push_back((limited >= 0 ? "+" : "") + std::to_string(limited));
     }
     const auto argv = commandArgs(arguments);
     GError* error = nullptr;

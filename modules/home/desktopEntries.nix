@@ -20,15 +20,15 @@
       name = "Micro";
       genericName = "Text Editor";
       comment = "Edit text files in a terminal";
-      exec = "kitty --class micro -e micro %F";
-      icon = "micro";
+      exec = "kitty -e micro %F";
+      icon = "kitty";
+      noDisplay = true;
       categories = [
         "Utility"
         "TextEditor"
         "Development"
       ];
       startupNotify = false;
-      settings.StartupWMClass = "micro";
     };
 
     protontricks = {
